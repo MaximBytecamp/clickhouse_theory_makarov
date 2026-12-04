@@ -1,0 +1,44 @@
+[
+  {
+    "name": "16-01-source-row",
+    "query": "SELECT order_id, line, title, qty, price\nFROM shop.order_items\nWHERE order_id = 'o-0020'\nORDER BY line",
+    "mark": [
+      {
+        "at": "r:#data-table tbody tr:nth-child(1)",
+        "label": "1",
+        "pad": -1
+      }
+    ]
+  },
+  {
+    "name": "16-02-final-query",
+    "query": "SELECT order_id, line, title, qty, price,\n       qty * price AS line_total\nFROM shop.order_items\nWHERE qty > 1\nORDER BY line_total DESC, order_id, line\nLIMIT 5",
+    "mark": [
+      {
+        "at": "r:#data-table thead th:nth-child(7)",
+        "label": "1",
+        "pad": -2
+      },
+      {
+        "at": "r:#data-table tbody tr:nth-child(1)",
+        "label": "2",
+        "pad": -1
+      },
+      {
+        "at": "p:#progress",
+        "label": "3"
+      }
+    ],
+    "height": 760
+  },
+  {
+    "name": "16-03-unknown-column",
+    "query": "SELECT order_id, name\nFROM shop.order_items\nLIMIT 5",
+    "mark": [
+      {
+        "at": "r:#error",
+        "label": "!"
+      }
+    ]
+  }
+]

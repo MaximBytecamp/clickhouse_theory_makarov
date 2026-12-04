@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1C1A24">
+  <title>1.6 SELECT: выбрать, отфильтровать, упорядочить · Справочник по ClickHouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=Roboto+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    .query-road { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:20px 0; border:3px solid var(--ink); background:var(--page); }
+    .query-road > div { position:relative; min-width:0; padding:14px 12px; border-right:2px solid var(--ink); }
+    .query-road > div:last-child { border-right:0; }
+    .query-road > div::after { content:"→"; position:absolute; z-index:2; right:-13px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:24px; background:var(--page); color:var(--leaf); font:700 20px/1 var(--mono); }
+    .query-road > div:last-child::after { content:none; }
+    .query-road code,.query-road b,.query-road small { display:block; }
+    .query-road code { margin-bottom:8px; color:var(--leaf); font-weight:700; }
+    .query-road b { font-size:15px; }
+    .query-road small { margin-top:5px; color:var(--ink-soft); }
+    .calc-strip { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr); gap:12px; align-items:center; margin:18px 0; }
+    .calc-strip > div { min-width:0; padding:15px; border:2px solid var(--ink); background:var(--page); text-align:center; }
+    .calc-strip .calc-strip__result { background:var(--leaf-pale); box-shadow:4px 4px 0 var(--ink); }
+    .calc-strip b,.calc-strip code,.calc-strip small { display:block; overflow-wrap:anywhere; }
+    .calc-strip code { margin:5px 0; font-size:18px; }
+    .calc-strip small { color:var(--ink-soft); }
+    .calc-strip > span { font:700 24px/1 var(--mono); color:var(--leaf); }
+    .row-funnel { display:grid; grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr); align-items:center; gap:14px; margin:18px 0; }
+    .row-stack { display:grid; gap:7px; }
+    .row-stack > div { display:grid; grid-template-columns:70px 1fr 54px; gap:8px; align-items:center; padding:8px 10px; border:2px solid var(--ink); background:var(--page); font-size:13px; }
+    .row-stack .drop { color:var(--ink-soft); background:var(--clay-pale); text-decoration:line-through; }
+    .row-stack .keep { background:var(--leaf-pale); }
+    .funnel-mark { text-align:center; color:var(--leaf); font:700 14px/1.35 var(--mono); }
+    .funnel-mark::after { content:"→"; display:block; margin-top:8px; font-size:30px; }
+    .rank-list { margin:18px 0; border:3px solid var(--ink); }
+    .rank-list > div { display:grid; grid-template-columns:36px 92px minmax(0,1fr) 96px; gap:10px; align-items:center; padding:9px 12px; border-bottom:1px solid var(--rule); background:var(--page); font-size:13.5px; }
+    .rank-list > div:last-child { border-bottom:0; }
+    .rank-list .inside { background:var(--leaf-pale); }
+    .rank-list .outside { color:var(--ink-soft); background:var(--clay-pale); }
+    .rank-list b { font-family:var(--mono); }
+    .rank-cut { padding:7px 12px !important; grid-template-columns:1fr !important; background:var(--ink) !important; color:var(--page); font:600 10.5px/1.3 var(--pixel); letter-spacing:1px; text-transform:uppercase; }
+    .mobile-scheme { display:none; }
+    .mobile-card { padding:12px; border:2px solid var(--ink); background:var(--page); }
+    .mobile-card.is-accent { background:var(--leaf-pale); }
+    .mobile-card.is-warm { background:var(--clay-pale); }
+    .mobile-card b,.mobile-card code,.mobile-card small { display:block; }
+    .mobile-card small { margin-top:4px; color:var(--ink-soft); }
+    .mobile-arrow { text-align:center; color:var(--leaf); font:700 26px/1 var(--mono); }
+    .mobile-fields { display:flex; flex-wrap:wrap; gap:6px; }
+    .mobile-fields code { padding:6px 8px; border:2px solid var(--ink); background:var(--page); }
+    .mobile-fields code.is-kept { background:var(--leaf-pale); }
+    .mobile-fields code.is-dropped { color:var(--ink-soft); text-decoration:line-through; background:var(--clay-pale); }
+    .mobile-sort { display:grid; grid-template-columns:1fr 1fr 44px; border:2px solid var(--ink); }
+    .mobile-sort > b,.mobile-sort > code { padding:7px 5px; border-right:1px solid var(--rule); border-bottom:1px solid var(--rule); text-align:center; }
+    .mobile-sort > :nth-child(3n) { border-right:0; }
+    .mobile-sort > :nth-last-child(-n+3) { border-bottom:0; }
+    @media (max-width:700px) {
+      figure.pic svg.desktop-scheme { display:none; }
+      .mobile-scheme { display:grid; gap:10px; }
+      .query-road { grid-template-columns:1fr; }
+      .query-road > div { border-right:0; border-bottom:2px solid var(--ink); }
+      .query-road > div:last-child { border-bottom:0; }
+      .query-road > div::after { right:50%; top:auto; bottom:-13px; transform:translateX(50%) rotate(90deg); }
+      .calc-strip { grid-template-columns:1fr; }
+      .calc-strip > span { font-size:0; }
+      .calc-strip > span::after { content:"↓"; font-size:24px; }
+      .row-funnel { grid-template-columns:1fr; }
+      .funnel-mark::after { transform:rotate(90deg); }
+      .rank-list > div { grid-template-columns:30px 78px minmax(0,1fr); }
+      .rank-list > div span:last-child { grid-column:2 / -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="book"><div class="book__body">
+  <div class="spine"><span>Модуль 1 · Первые данные</span></div>
+  <main class="leaf">
+    <div class="running"><p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.6</p></div>
+
+    <header class="chapter-head"><span class="chapter-num">1.6</span><h1>SELECT:<br>выбрать, отфильтровать, упорядочить</h1><p class="lead">В этой главе разобран один запрос чтения. Он находит пять самых дорогих позиций, где количество товара больше одного.</p></header>
+
+    <dl class="passport">
+      <div><dt>Категория</dt><dd>Первые данные</dd></div><div><dt>Уровень</dt><dd>Начальный</dd></div>
+      <div><dt>Уже знаете</dt><dd>таблица, строка, столбец, тип данных, INSERT</dd></div><div><dt>Понадобится</dt><dd>стенд 26.8.36.3, Play UI или clickhouse-client</dd></div>
+    </dl>
+
+    <section class="gist" aria-label="Задача главы"><p class="gist__head">Задача главы</p><p>Таблица <code>shop.order_items</code> содержит 271 позицию заказов. Из них нужно получить пять строк: количество больше одного, стоимость позиции максимальна.</p><ol class="route" aria-label="Шаги запроса"><li><a href="#s2"><b>SELECT</b><small>нужные столбцы</small></a></li><li><a href="#s3"><b>Выражение</b><small>стоимость позиции</small></a></li><li><a href="#s4"><b>WHERE</b><small>112 подходящих строк</small></a></li><li><a href="#s5"><b>ORDER BY</b><small>дорогие сверху</small></a></li><li><a href="#s6"><b>LIMIT</b><small>первые 5 строк</small></a></li></ol></section>
+
+    <nav class="contents"><b>В этой главе</b><ol>
+      <li><a href="#s1">Позиция заказа</a></li><li><a href="#s2">Столбцы SELECT</a></li><li><a href="#s3">Вычисляемый столбец</a></li><li><a href="#s4">Отбор через WHERE</a></li><li><a href="#s5">Порядок через ORDER BY</a></li><li><a href="#s6">Первые строки через LIMIT</a></li><li><a href="#s7">Итоговый запрос</a></li><li><a href="#s8">Частые ошибки</a></li><li><a href="#s9">Проверьте себя</a></li><li><a href="#s10">Шпаргалка и итог</a></li>
+    </ol></nav>
+
+    <h2 id="s1"><span class="sec">§1</span>Что хранится в позиции заказа</h2>
+    <p class="purpose"><b>Зачем это знать</b>Сначала определим смысл одной строки. Тогда названия столбцов в запросе будут связаны с данными магазина.</p>
+    <p>В бумажном счёте один товар занимает отдельную строку. В ней указаны название, количество и цена одной единицы.</p>
+    <p>Таблица <code>shop.order_items</code> устроена так же. Одна строка таблицы называется <b>позицией заказа</b>. Столбец <code>order_id</code> связывает позицию с заказом. Столбец <code>line</code> задаёт номер позиции внутри него.</p>
+    <figure class="shot"><img loading="lazy" src="../../shots/16-01-source-row.png" alt="Две позиции заказа o-0020; первая строка выделена рамкой"><figcaption>Две позиции заказа o-0020 в таблице order_items</figcaption></figure>
+    <p>В первой строке кадра куплено три ноутбука по 114 990. Во второй строке — два кабеля по 790. Одинаковый <code>order_id</code> показывает, что обе позиции относятся к одному заказу.</p>
+    <figure class="pic"><svg class="desktop-scheme" viewBox="0 0 880 205" role="img" aria-label="Заказ o-0020 состоит из двух позиций: ноутбук и кабель"><rect class="sc-ink" x="22" y="46" width="180" height="112" rx="6"/><text class="tw tc" x="112" y="76">заказ o-0020</text><text class="tw tc" x="112" y="106">2 позиции</text><text class="tw tc" x="112" y="134">строки 1 и 2</text><path class="sc-arrow" d="M222 102 L300 102 M293 96 L300 102 L293 108"/><rect class="sc-soft" x="326" y="26" width="250" height="68" rx="6"/><text class="tb" x="344" y="52">line 1 · ноутбук</text><text class="t" x="344" y="77">qty 3 · price 114 990</text><rect class="sc-warm" x="326" y="112" width="250" height="68" rx="6"/><text class="tb" x="344" y="138">line 2 · кабель</text><text class="t" x="344" y="163">qty 2 · price 790</text><path class="sc-arrow" d="M596 102 L674 102 M667 96 L674 102 L667 108"/><rect class="sc-acc" x="700" y="58" width="158" height="88" rx="6"/><text class="tb tc" x="779" y="86">order_items</text><text class="tm tc" x="779" y="114">2 строки</text></svg><div class="mobile-scheme" role="img" aria-label="Заказ o-0020 состоит из двух позиций: ноутбук и кабель"><div class="mobile-card"><b>Заказ o-0020</b><small>две позиции</small></div><div class="mobile-arrow">↓</div><div class="mobile-card is-accent"><b>line 1 · ноутбук</b><code>qty 3 · price 114 990</code></div><div class="mobile-card is-warm"><b>line 2 · кабель</b><code>qty 2 · price 790</code></div><div class="mobile-arrow">↓</div><div class="mobile-card is-accent"><b>order_items</b><small>две строки</small></div></div><figcaption>Связь заказа с двумя строками order_items</figcaption></figure>
+    <p>Дальше из каждой позиции потребуются пять исходных полей. Они войдут в результат запроса.</p>
+
+    <h2 id="s2"><span class="sec">§2</span>Выбрать столбцы через SELECT</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Оставим в результате только поля, которые описывают позицию и участвуют в расчёте.</p>
+    <p>В выписку из большого бланка переносят только нужные графы. Перечень после <code>SELECT</code> выполняет ту же задачу для таблицы.</p>
+    <p><code>SELECT</code> задаёт столбцы результата. <code>FROM</code> указывает источник строк. Здесь источник — таблица <code>order_items</code> из базы <code>shop</code>.</p>
+    <figure class="code"><figcaption><span>Play UI</span><span>пять столбцов позиции</span></figcaption><pre><code>SELECT order_id, line, title, qty, price
+FROM shop.order_items;</code></pre></figure>
+    <p>Имена разделены запятыми. Их порядок задаёт порядок столбцов в результате. Запрос возвращает все 271 строку, потому что условия пока нет.</p>
+    <figure class="pic"><svg class="desktop-scheme" viewBox="0 0 880 240" role="img" aria-label="Из семи столбцов строки order_items выбраны пять столбцов результата"><text class="tb" x="20" y="26">строка таблицы</text><rect class="sc-box" x="20" y="44" width="118" height="42" rx="4"/><text class="tm tc" x="79" y="70">order_id</text><rect class="sc-box" x="146" y="44" width="78" height="42" rx="4"/><text class="tm tc" x="185" y="70">line</text><rect class="sc-box" x="232" y="44" width="126" height="42" rx="4"/><text class="tm tc" x="295" y="70">sku</text><rect class="sc-box" x="366" y="44" width="160" height="42" rx="4"/><text class="tm tc" x="446" y="70">title</text><rect class="sc-box" x="534" y="44" width="78" height="42" rx="4"/><text class="tm tc" x="573" y="70">qty</text><rect class="sc-box" x="620" y="44" width="110" height="42" rx="4"/><text class="tm tc" x="675" y="70">price</text><rect class="sc-box" x="738" y="44" width="122" height="42" rx="4"/><text class="tm tc" x="799" y="70">category</text><path class="sc-arrow" d="M440 100 L440 137 M434 130 L440 137 L446 130"/><text class="t tc" x="440" y="157">SELECT переносит выбранные графы</text><rect class="sc-acc" x="70" y="178" width="140" height="42" rx="4"/><text class="tm tc" x="140" y="204">order_id</text><rect class="sc-acc" x="218" y="178" width="90" height="42" rx="4"/><text class="tm tc" x="263" y="204">line</text><rect class="sc-acc" x="316" y="178" width="190" height="42" rx="4"/><text class="tm tc" x="411" y="204">title</text><rect class="sc-acc" x="514" y="178" width="90" height="42" rx="4"/><text class="tm tc" x="559" y="204">qty</text><rect class="sc-acc" x="612" y="178" width="140" height="42" rx="4"/><text class="tm tc" x="682" y="204">price</text></svg><div class="mobile-scheme" role="img" aria-label="Из семи столбцов строки order_items выбраны пять столбцов результата"><div><b>Строка таблицы</b><div class="mobile-fields"><code class="is-kept">order_id</code><code class="is-kept">line</code><code class="is-dropped">sku</code><code class="is-kept">title</code><code class="is-kept">qty</code><code class="is-kept">price</code><code class="is-dropped">category</code></div></div><div class="mobile-arrow">↓ SELECT</div><div><b>Столбцы результата</b><div class="mobile-fields"><code class="is-kept">order_id</code><code class="is-kept">line</code><code class="is-kept">title</code><code class="is-kept">qty</code><code class="is-kept">price</code></div></div></div><figcaption>Пять столбцов результата из строки order_items</figcaption></figure>
+    <p>Количество и цена уже выведены. Для сравнения позиций требуется их произведение.</p>
+
+    <h2 id="s3"><span class="sec">§3</span>Вычислить стоимость позиции</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Добавим число, по которому позиции можно сравнить между собой.</p>
+    <p>В счёте итог строки получают умножением количества на цену единицы. В запросе такой расчёт записывается выражением.</p>
+    <p><b>Выражение</b> — операция над значениями строки. Выражение <code>qty * price</code> умножает два столбца. Псевдоним <code>AS line_total</code> даёт результату имя.</p>
+    <figure class="code"><figcaption><span>Play UI</span><span>вычисляемый столбец</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+       qty * price AS line_total
+FROM shop.order_items;</code></pre></figure>
+    <figure class="pic"><div class="calc-strip" role="img" aria-label="Три ноутбука по 114990 дают стоимость позиции 344970"><div><b>Количество</b><code>3</code><small>qty</small></div><span>×</span><div><b>Цена единицы</b><code>114 990</code><small>price</small></div><span>=</span><div class="calc-strip__result"><b>Стоимость позиции</b><code>344 970</code><small>line_total</small></div></div><figcaption>Расчёт line_total для первой позиции заказа o-0020</figcaption></figure>
+    <p>Таблица сохраняет прежнюю структуру. <code>line_total</code> существует в результате этого запроса. Для первой позиции заказа o-0020 значение равно 344 970.</p>
+    <p>Расчёт выполнен для всех 271 позиций. Теперь оставим строки, где количество больше одного.</p>
+
+    <h2 id="s4"><span class="sec">§4</span>Отобрать строки через WHERE</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Уберём позиции с одной единицей товара до сортировки результата.</p>
+    <p>Контролёр пропускает строки по одному правилу. Значение 1 отбрасывается. Значения 2 и 3 проходят.</p>
+    <p><code>WHERE</code> задаёт условие отбора строк. Выражение <code>qty &gt; 1</code> истинно для количества 2, 3 и выше.</p>
+    <figure class="code"><figcaption><span>Play UI</span><span>условие количества</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+       qty * price AS line_total
+FROM shop.order_items
+WHERE qty &gt; 1;</code></pre></figure>
+    <figure class="pic"><div class="row-funnel" role="img" aria-label="Из 271 позиции условие qty больше 1 оставляет 112"><div class="row-stack"><div class="drop"><code>o-0002 · 1</code><span>ASUS VivoBook</span><b>qty 1</b></div><div class="keep"><code>o-0020 · 1</code><span>MacBook Air</span><b>qty 3</b></div><div class="keep"><code>o-0020 · 2</code><span>Кабель USB-C</span><b>qty 2</b></div><div class="drop"><code>o-0002 · 2</code><span>Logitech C920</span><b>qty 1</b></div></div><div class="funnel-mark">WHERE<br>qty &gt; 1</div><div class="row-stack"><div class="keep"><code>o-0020 · 1</code><span>MacBook Air</span><b>qty 3</b></div><div class="keep"><code>o-0020 · 2</code><span>Кабель USB-C</span><b>qty 2</b></div></div></div><figcaption>Четыре строки до и после условия qty &gt; 1</figcaption></figure>
+    <p>На стенде условие оставляет 112 из 271 строк. Схема показывает правило на четырёх строках. Зачёркнутые строки исключаются из результата.</p>
+    <p>После отбора осталось больше пяти позиций. Следующий шаг задаёт, какие строки окажутся в начале.</p>
+
+    <h2 id="s5"><span class="sec">§5</span>Упорядочить строки через ORDER BY</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Расположим позиции по стоимости и зададим порядок для равных значений.</p>
+    <p>Карточки с ценами можно разложить от большей суммы к меньшей. Карточки с одинаковой суммой требуют второго признака.</p>
+    <p><code>ORDER BY</code> сортирует результат. Слово <code>DESC</code> задаёт убывание. Поэтому <code>line_total DESC</code> ставит дорогие позиции выше.</p>
+    <figure class="code"><figcaption><span>Play UI</span><span>три ключа порядка</span></figcaption><pre><code>ORDER BY line_total DESC, order_id, line</code></pre></figure>
+    <p>У первых четырёх строк стоимость одинакова: 344 970. Тогда сравнивается <code>order_id</code>. Если совпадает и заказ, порядок определяет <code>line</code>.</p>
+    <figure class="pic"><svg class="desktop-scheme" viewBox="0 0 880 260" role="img" aria-label="Пять строк отсортированы по стоимости, затем по order_id и line"><text class="tb" x="20" y="26">ключ 1 · line_total DESC</text><rect class="sc-acc" x="20" y="44" width="190" height="34" rx="4"/><text class="tm tc" x="115" y="66">344 970</text><rect class="sc-acc" x="20" y="84" width="190" height="34" rx="4"/><text class="tm tc" x="115" y="106">344 970</text><rect class="sc-acc" x="20" y="124" width="190" height="34" rx="4"/><text class="tm tc" x="115" y="146">344 970</text><rect class="sc-acc" x="20" y="164" width="190" height="34" rx="4"/><text class="tm tc" x="115" y="186">344 970</text><rect class="sc-warm" x="20" y="204" width="190" height="34" rx="4"/><text class="tm tc" x="115" y="226">269 970</text><path class="sc-arrow" d="M230 140 L310 140 M303 134 L310 140 L303 146"/><text class="tb" x="336" y="26">ключ 2 · order_id</text><rect class="sc-soft" x="336" y="44" width="190" height="34" rx="4"/><text class="tm tc" x="431" y="66">o-0020</text><rect class="sc-soft" x="336" y="84" width="190" height="34" rx="4"/><text class="tm tc" x="431" y="106">o-0036</text><rect class="sc-soft" x="336" y="124" width="190" height="34" rx="4"/><text class="tm tc" x="431" y="146">o-0052</text><rect class="sc-soft" x="336" y="164" width="190" height="34" rx="4"/><text class="tm tc" x="431" y="186">o-0061</text><rect class="sc-box" x="336" y="204" width="190" height="34" rx="4"/><text class="tm tc" x="431" y="226">o-0009</text><path class="sc-arrow" d="M546 140 L626 140 M619 134 L626 140 L619 146"/><text class="tb" x="652" y="26">ключ 3 · line</text><rect class="sc-box" x="652" y="44" width="206" height="34" rx="4"/><text class="tm tc" x="755" y="66">1</text><rect class="sc-box" x="652" y="84" width="206" height="34" rx="4"/><text class="tm tc" x="755" y="106">2</text><rect class="sc-box" x="652" y="124" width="206" height="34" rx="4"/><text class="tm tc" x="755" y="146">1</text><rect class="sc-box" x="652" y="164" width="206" height="34" rx="4"/><text class="tm tc" x="755" y="186">1</text><rect class="sc-box" x="652" y="204" width="206" height="34" rx="4"/><text class="tm tc" x="755" y="226">3</text></svg><div class="mobile-scheme" role="img" aria-label="Пять строк отсортированы по стоимости, затем по order_id и line"><div class="mobile-sort"><b>line_total ↓</b><b>order_id</b><b>line</b><code>344 970</code><code>o-0020</code><code>1</code><code>344 970</code><code>o-0036</code><code>2</code><code>344 970</code><code>o-0052</code><code>1</code><code>344 970</code><code>o-0061</code><code>1</code><code>269 970</code><code>o-0009</code><code>3</code></div></div><figcaption>Три ключа сортировки первых пяти строк</figcaption></figure>
+    <p>В запросе без <code>ORDER BY</code> порядок строк не определён. Равные ключи тоже требуют дополнительного поля. Теперь верх списка воспроизводим.</p>
+    <p>Сортировка подготовила полный список из 112 строк. Для ответа нужны первые пять.</p>
+
+    <h2 id="s6"><span class="sec">§6</span>Ограничить результат через LIMIT</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Вернём пять строк из уже упорядоченного результата.</p>
+    <p>Из отсортированного списка можно выписать первые пять строк. Шестая строка остаётся за границей выписки.</p>
+    <p><code>LIMIT 5</code> задаёт максимальное число строк результата. Если подходящих строк меньше пяти, запрос вернёт их все.</p>
+    <figure class="pic"><div class="rank-list" role="img" aria-label="LIMIT 5 оставляет первые пять строк и отсекает шестую"><div class="inside"><b>1</b><code>o-0020 · 1</code><span>Ноутбук Apple MacBook Air 13</span><span>344 970</span></div><div class="inside"><b>2</b><code>o-0036 · 2</code><span>Ноутбук Apple MacBook Air 13</span><span>344 970</span></div><div class="inside"><b>3</b><code>o-0052 · 1</code><span>Ноутбук Apple MacBook Air 13</span><span>344 970</span></div><div class="inside"><b>4</b><code>o-0061 · 1</code><span>Ноутбук Apple MacBook Air 13</span><span>344 970</span></div><div class="inside"><b>5</b><code>o-0009 · 3</code><span>Ноутбук Acer Nitro V15</span><span>269 970</span></div><div class="rank-cut">граница LIMIT 5</div><div class="outside"><b>6</b><code>o-0008 · 2</code><span>Смартфон Apple iPhone 15</span><span>239 970</span></div></div><figcaption>Пять строк результата и первая строка за границей LIMIT</figcaption></figure>
+    <p>Пятая строка входит в результат. Шестая строка исключается. Без сортировки эта граница не означала бы «пять самых дорогих».</p>
+    <p>Все части запроса готовы. Осталось прочитать их как одну последовательность действий.</p>
+
+    <h2 id="s7"><span class="sec">§7</span>Итоговый запрос</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Соединим пять частей и проследим изменение результата.</p>
+    <p>Линия обработки заказа проходит несколько рабочих мест. На каждом меняется одна характеристика: набор полей, число строк или порядок.</p>
+    <figure class="code"><figcaption><span>Play UI</span><span>пять самых дорогих позиций</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+       qty * price AS line_total
+FROM shop.order_items
+WHERE qty &gt; 1
+ORDER BY line_total DESC, order_id, line
+LIMIT 5;</code></pre></figure>
+    <div class="query-road" role="img" aria-label="Запрос читает 271 строку, WHERE оставляет 112, SELECT формирует шесть столбцов, ORDER BY сортирует, LIMIT возвращает 5 строк"><div><code>FROM</code><b>271 строка</b><small>источник order_items</small></div><div><code>WHERE</code><b>112 строк</b><small>qty больше 1</small></div><div><code>SELECT</code><b>6 столбцов</b><small>пять полей и расчёт</small></div><div><code>ORDER BY</code><b>112 строк</b><small>задан порядок</small></div><div><code>LIMIT</code><b>5 строк</b><small>итоговый ответ</small></div></div>
+    <p>Схема показывает изменения результата. Внутренний план выполнения ClickHouse рассматривается отдельно. Здесь каждая часть связана с изменением ответа.</p>
+    <figure class="shot"><img loading="lazy" src="../../shots/16-02-final-query.png" alt="Play UI показывает итоговый запрос и пять строк результата"><figcaption>Итоговый запрос и пять строк результата в Play UI</figcaption></figure>
+    <p>Метка 1 показывает вычисляемый столбец <code>line_total</code>. Метка 2 выделяет первую строку. Метка 3 подтверждает размер ответа: пять строк.</p>
+    <p class="check">в результате пять строк; у всех <code>qty</code> равно 3; значения <code>line_total</code> идут по убыванию; первые четыре строки упорядочены по <code>order_id</code>.</p>
+
+    <h2 id="s8"><span class="sec">§8</span>Частые ошибки</h2>
+    <details class="err"><summary>Unknown expression identifier name<small>в таблице есть title</small></summary><p>Проверьте структуру через <code>DESCRIBE shop.order_items</code>. Название товара хранится в <code>title</code>. Столбца <code>name</code> в этой таблице нет.</p><figure class="shot"><img loading="lazy" src="../../shots/16-03-unknown-column.png" alt="Play UI показывает ошибку UNKNOWN_IDENTIFIER для столбца name"><figcaption>Ошибка из-за отсутствующего столбца name</figcaption></figure></details>
+    <details class="err"><summary>В выборку попали позиции с qty = 1<small>проверить знак условия</small></summary><p>Для этой задачи требуется <code>WHERE qty &gt; 1</code>. Условие <code>qty &gt;= 1</code> включает значение 1.</p></details>
+    <details class="err"><summary>Дешёвые позиции оказались сверху<small>по умолчанию действует возрастание</small></summary><p>Добавьте <code>DESC</code> после <code>line_total</code>. Запись <code>ORDER BY line_total</code> располагает значения от меньшего к большему.</p></details>
+    <details class="err"><summary>Пять строк меняются между запусками<small>LIMIT без полного порядка</small></summary><p>Добавьте <code>ORDER BY line_total DESC, order_id, line</code>. <code>LIMIT</code> ограничивает ответ. Порядок задаёт <code>ORDER BY</code>.</p></details>
+    <details class="err"><summary>line_total приняли за сумму заказа<small>это стоимость одной позиции</small></summary><p><code>qty * price</code> вычисляется для одной строки <code>order_items</code>. Один заказ может состоять из нескольких таких строк.</p></details>
+
+    <h2 id="s9"><span class="sec">§9</span>Проверьте себя</h2>
+    <details><summary>Что изменится при qty &gt;= 1 вместо qty &gt; 1?</summary><p>В результат добавятся позиции с количеством 1. Условию станет соответствовать больше строк.</p></details>
+    <details><summary>Зачем после line_total DESC указаны order_id и line?</summary><p>Они задают порядок при равной стоимости. <code>line</code> различает позиции внутри одного заказа.</p></details>
+    <details><summary>Что вернёт LIMIT 5, если условию соответствуют три строки?</summary><p>Запрос вернёт три строки. <code>LIMIT 5</code> задаёт верхнюю границу, а строки не добавляет.</p></details>
+    <h3>Самостоятельно: позиции с количеством больше двух</h3>
+    <p>Получите три позиции, где <code>qty &gt; 2</code>. Выведите <code>order_id</code>, <code>line</code>, <code>title</code>, <code>qty</code>, <code>price</code> и стоимость позиции. Порядок: стоимость по убыванию, затем <code>order_id</code> и <code>line</code>.</p>
+    <details class="more"><summary>Ответ</summary><figure class="code"><figcaption><span>решение</span><span>три позиции</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+       qty * price AS line_total
+FROM shop.order_items
+WHERE qty &gt; 2
+ORDER BY line_total DESC, order_id, line
+LIMIT 3;</code></pre></figure><p>На стенде первые три строки содержат MacBook Air 13. Их стоимость позиции равна 344 970.</p></details>
+
+    <h2 id="s10"><span class="sec">§10</span>Шпаргалка и итог</h2>
+    <div class="cheat"><div><b>Столбцы и расчёты</b><code>SELECT a, b, qty * price AS total</code></div><div><b>Источник</b><code>FROM shop.order_items</code></div><div><b>Отбор строк</b><code>WHERE qty &gt; 1</code></div><div><b>Порядок</b><code>ORDER BY total DESC, id</code></div><div><b>Размер ответа</b><code>LIMIT 5</code></div></div>
+    <div class="table-scroll"><table class="batch-table"><thead><tr><th>Часть</th><th>Что меняет</th><th>В этой главе</th></tr></thead><tbody><tr><td><code>SELECT</code></td><td>столбцы результата</td><td>пять полей и <code>line_total</code></td></tr><tr><td><code>FROM</code></td><td>источник строк</td><td><code>shop.order_items</code></td></tr><tr><td><code>WHERE</code></td><td>набор строк</td><td>271 → 112</td></tr><tr><td><code>ORDER BY</code></td><td>порядок строк</td><td>стоимость убывает</td></tr><tr><td><code>LIMIT</code></td><td>максимум строк</td><td>112 → 5</td></tr></tbody></table></div>
+    <p>Запрос чтения строится из отдельных частей. <code>SELECT</code> формирует столбцы и выражения. <code>WHERE</code> отбирает строки. <code>ORDER BY</code> задаёт воспроизводимый порядок. <code>LIMIT</code> ограничивает готовый список.</p>
+    <details class="more"><summary>Официальная справка ClickHouse</summary><ul><li><a href="https://clickhouse.com/docs/reference/statements/select">SELECT</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/where">WHERE</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/order-by">ORDER BY</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/limit">LIMIT</a></li></ul></details>
+
+    <div class="pager"><a href="../15-insert/index.html">← 1.5 INSERT: строки и пачки</a><a href="../../index.html#modules">К оглавлению модуля 1 →</a></div>
+    <div class="colophon"><span>Глава 1.6 · SELECT: выбрать, отфильтровать, упорядочить · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+  </main>
+</div></div>
+<script src="../../book.js"></script>
+</body>
+</html>
