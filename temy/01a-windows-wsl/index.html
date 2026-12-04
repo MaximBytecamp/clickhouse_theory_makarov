@@ -172,8 +172,9 @@ docker compose version</pre></figure>
       </section>
       <section class="decision" aria-label="Ветвь Engine">
         <h3>2 · Есть Client, но нет ответа Server</h3>
-        <p><b>Проверка:</b> запущен ли Desktop и какое сообщение он показывает? Повторите <code>wsl --version</code>; если Desktop сообщает об устаревшей WSL, обновите её по §2. При сообщении о виртуализации вернитесь к проверке процессора.</p>
-        <p>Если Desktop сообщает о готовности, проверьте <b>контекст</b> — сохранённый адрес Engine, к которому CLI отправляет команды.</p>
+        <p><b>Проверить:</b></p>
+        <ol class="short"><li>Запущен ли Docker Desktop и какое сообщение он показывает.</li><li>Что возвращает <code>wsl --version</code>.</li><li>Указана ли в Desktop устаревшая WSL или отключённая виртуализация.</li></ol>
+        <p><b>Следующий шаг:</b> при устаревшей WSL обновите её по §2. При сообщении о виртуализации вернитесь к проверке процессора. Если Desktop сообщает о готовности, проверьте <b>контекст</b> — сохранённый адрес Engine, к которому CLI отправляет команды.</p>
         <figure class="code"><figcaption><span>PowerShell Windows</span><span>чтение адреса подключения</span></figcaption><pre>docker context show
 docker context ls
 Get-ChildItem Env:DOCKER*</pre></figure>

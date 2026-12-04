@@ -23,7 +23,14 @@
     .card-stand__sign { display: block; padding-top: 12px; border-top: 2px solid var(--rule); font: 600 11px/1.5 var(--pixel); letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-soft); }
     .card-stand__live { display: flex; align-items: center; gap: 9px; margin-top: 14px; font: 600 11px/1 var(--pixel); letter-spacing: 1.1px; text-transform: uppercase; color: var(--ink-soft); }
 
+    .intro-route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 30px; }
+    .intro-route__step { position: relative; padding: 18px 18px 16px; border: 3px solid var(--ink); background: var(--page); box-shadow: 5px 5px 0 var(--leaf); }
+    .intro-route__step:not(:last-child)::after { content: '→'; position: absolute; z-index: 1; top: 50%; right: -22px; width: 28px; transform: translateY(-50%); color: var(--leaf); background: var(--page); font: 700 24px/1 var(--mono); text-align: center; }
+    .intro-route__num { display: block; margin-bottom: 7px; color: var(--leaf); font: 700 11px/1 var(--pixel); letter-spacing: 1px; }
+    .intro-route__step strong { display: block; margin-bottom: 7px; font-family: var(--display); font-size: 20px; line-height: 1.15; }
+    .intro-route__step p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
     .dbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 22px 0 8px; }
+    @media (max-width: 700px) { .intro-route { grid-template-columns: 1fr; gap: 24px; } .intro-route__step:not(:last-child)::after { top: auto; right: 50%; bottom: -21px; transform: translateX(50%) rotate(90deg); } }
     .db { padding: 15px 17px; border: 3px solid var(--ink); background: var(--page); box-shadow: 5px 5px 0 var(--leaf); }
     .db b { display: block; font: 700 15px/1 var(--mono); color: var(--leaf); margin-bottom: 7px; }
     .db p { margin: 0 0 9px; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
@@ -123,6 +130,13 @@
         <p><a class="repo" href="https://maximbytecamp.github.io/mongodb_theory_makarov/">Справочник по MongoDB — документная база того же магазина</a></p>
 
         <h2 id="modules"><span class="sec">План</span>Модули и главы</h2>
+
+        <p>Прежде чем открыть сервер, важно увидеть всю рабочую цепочку. Она задаёт порядок трёх вводных глав: сначала различаем две задачи, затем сравниваем свойства систем и только после этого прослеживаем, как данные попадают в отчёт.</p>
+        <div class="intro-route" aria-label="Маршрут вводного раздела">
+          <article class="intro-route__step"><span class="intro-route__num">В.1 · ЗАДАЧА</span><strong>Операция или аналитика?</strong><p>Отделяем оформление одного заказа от расчёта показателя по накопленной истории.</p></article>
+          <article class="intro-route__step"><span class="intro-route__num">В.2 · ВЫБОР</span><strong>Какие свойства важны?</strong><p>Сопоставляем модель данных, хранение, операции и гарантии конкретной СУБД.</p></article>
+          <article class="intro-route__step"><span class="intro-route__num">В.3 · СИСТЕМА</span><strong>Где искать данные?</strong><p>Прослеживаем путь события от приложения до аналитического отчёта и точки проверки.</p></article>
+        </div>
 
         <div class="modules">
           <article class="module">

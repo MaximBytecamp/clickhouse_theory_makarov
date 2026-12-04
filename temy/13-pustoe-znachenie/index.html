@@ -125,9 +125,8 @@ VALUES (4, NULL);
 
 SELECT * FROM sandbox.null_insert WHERE id = 4;</pre></figure>
     <p>Здесь <code>WHERE id = 4</code> оставляет в выводе только строку с номером 4. Получаем <code>id=4, discount=NULL, qty=0, city='не указан'</code>: подставился DEFAULT столбца city. В Nullable-столбец явный NULL по-прежнему записывается как NULL.</p>
-    <h3>Что меняется при другом способе вставки</h3>
-    <p>Для <code>INSERT … SELECT</code>, то есть вставки результата запроса, используется другая настройка — <code>insert_null_as_default</code>. В формате <code>JSONEachRow</code> каждая строка входа — отдельный JSON-объект с именами столбцов. При пропущенном поле применение выражения DEFAULT зависит от <code>input_format_defaults_for_omitted_fields</code>. Эти два случая нельзя выводить из опыта с VALUES.</p>
-    <details class="more"><summary>Проверить INSERT SELECT и пропущенные поля JSONEachRow</summary>
+    <details class="more"><summary>Другие способы вставки: INSERT SELECT и JSONEachRow</summary>
+      <p>Опыт выше относится только к <code>VALUES</code>. Для <code>INSERT … SELECT</code> используется <code>insert_null_as_default</code>. В <code>JSONEachRow</code> значение DEFAULT для пропущенного поля зависит от <code>input_format_defaults_for_omitted_fields</code>.</p>
       <p><code>CAST(NULL AS Nullable(String))</code> задаёт тип отсутствующего текстового значения. При <code>insert_null_as_default=0</code> команда ниже завершается ошибкой 349 <code>CANNOT_INSERT_NULL_IN_ORDINARY_COLUMN</code>; при 1 добавляет строку с <code>city='не указан'</code>.</p>
       <figure class="code"><figcaption><span>SQL</span><span>выполните с 0, затем с 1</span></figcaption><pre>INSERT INTO sandbox.null_insert (id, city)
 SELECT 5, CAST(NULL AS Nullable(String))
