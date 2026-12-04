@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1C1A24">
+  <title>1.7 Запрос из программы и параметры · Справочник по ClickHouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=Roboto+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+  <style>
+    .request-map { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:20px 0; border:3px solid var(--ink); background:var(--page); }
+    .request-map > div { position:relative; min-width:0; padding:14px 12px; border-right:2px solid var(--ink); }
+    .request-map > div:last-child { border-right:0; }
+    .request-map > div::after { content:"→"; position:absolute; z-index:2; right:-13px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:24px; background:var(--page); color:var(--leaf); font:700 20px/1 var(--mono); }
+    .request-map > div:last-child::after { content:none; }
+    .request-map b,.request-map code,.request-map small { display:block; overflow-wrap:anywhere; }
+    .request-map code { margin-bottom:7px; color:var(--leaf); font-weight:700; }
+    .request-map small { margin-top:5px; color:var(--ink-soft); }
+    .request-map .is-server { background:var(--leaf-pale); }
+
+    .envelope { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr); gap:14px; margin:20px 0; }
+    .envelope > div { min-width:0; border:3px solid var(--ink); background:var(--page); box-shadow:5px 5px 0 var(--ink); }
+    .envelope b { display:block; padding:9px 12px; background:var(--ink); color:var(--leaf-pale); font:600 10.5px/1.35 var(--pixel); letter-spacing:1px; text-transform:uppercase; }
+    .envelope pre { margin:0; padding:14px; overflow-x:auto; font:500 13px/1.6 var(--mono); }
+    .envelope dl { margin:0; padding:14px; }
+    .envelope dt { color:var(--ink-soft); font:600 11px/1.4 var(--pixel); letter-spacing:.8px; text-transform:uppercase; }
+    .envelope dd { margin:4px 0 12px; font:700 17px/1.25 var(--mono); }
+    .envelope dd:last-child { margin-bottom:0; }
+
+    .placeholder { display:grid; grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1fr); align-items:center; gap:10px; margin:20px 0; }
+    .placeholder > div { min-width:0; padding:15px; border:2px solid var(--ink); background:var(--page); text-align:center; }
+    .placeholder > div:last-child { background:var(--leaf-pale); box-shadow:4px 4px 0 var(--ink); }
+    .placeholder b,.placeholder code,.placeholder small { display:block; overflow-wrap:anywhere; }
+    .placeholder code { margin:5px 0; font-size:17px; color:var(--leaf); }
+    .placeholder small { color:var(--ink-soft); }
+    .placeholder > span { text-align:center; color:var(--leaf); font:700 26px/1 var(--mono); }
+
+    .code-route { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:20px 0; border:3px solid var(--ink); }
+    .code-route > div { min-width:0; padding:15px; border-right:2px solid var(--ink); background:var(--page); }
+    .code-route > div:last-child { border-right:0; background:var(--leaf-pale); }
+    .code-route span { display:block; margin-bottom:7px; color:var(--leaf); font:700 11px/1 var(--pixel); letter-spacing:1px; }
+    .code-route b,.code-route code,.code-route small { display:block; overflow-wrap:anywhere; }
+    .code-route small { margin-top:6px; color:var(--ink-soft); }
+
+    .thresholds { display:grid; gap:12px; margin:20px 0; }
+    .threshold-row { display:grid; grid-template-columns:105px minmax(0,1fr) 76px; gap:12px; align-items:center; }
+    .threshold-row code { font-weight:700; }
+    .threshold-track { height:24px; border:2px solid var(--ink); background:var(--page); }
+    .threshold-fill { height:100%; min-width:0; background:var(--leaf); }
+    .threshold-row:nth-child(2) .threshold-fill { background:var(--leaf-bright); }
+    .threshold-row:nth-child(3) .threshold-fill { width:0 !important; }
+    .threshold-row b { text-align:right; font-family:var(--mono); }
+
+    .safe-compare { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:20px 0; }
+    .safe-compare article { min-width:0; border:3px solid var(--ink); background:var(--page); }
+    .safe-compare h3 { margin:0; padding:10px 13px; background:var(--clay-pale); font-size:16px; }
+    .safe-compare article:last-child h3 { background:var(--leaf-pale); }
+    .safe-compare pre { margin:0; padding:14px; overflow-x:auto; font:500 12.5px/1.6 var(--mono); }
+    .safe-compare p { margin:0; padding:0 14px 14px; color:var(--ink-soft); font-size:13px; }
+
+    .type-gate { display:grid; grid-template-columns:minmax(0,1fr) 110px minmax(0,1fr); align-items:center; gap:14px; margin:20px 0; }
+    .type-gate > div { min-width:0; padding:15px; border:2px solid var(--ink); background:var(--page); }
+    .type-gate .gate { background:var(--ink); color:var(--page); text-align:center; }
+    .type-gate .accepted { background:var(--leaf-pale); }
+    .type-gate .rejected { background:var(--clay-pale); }
+    .type-gate b,.type-gate code,.type-gate small { display:block; }
+    .type-gate small { margin-top:5px; color:var(--ink-soft); }
+    .type-gate .gate small { color:var(--leaf-pale); }
+
+    .driver-diff { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:20px 0; border:3px solid var(--ink); }
+    .driver-diff > div { min-width:0; padding:13px; border-right:2px solid var(--ink); background:var(--page); }
+    .driver-diff > div:last-child { border-right:0; }
+    .driver-diff b,.driver-diff code,.driver-diff small { display:block; overflow-wrap:anywhere; }
+    .driver-diff code { margin:7px 0; color:var(--leaf); }
+    .driver-diff small { color:var(--ink-soft); }
+
+    .glossary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
+    .glossary-grid > div { min-width:0; padding:14px; border:2px solid var(--ink); background:var(--page); }
+    .glossary-grid b { display:block; margin-bottom:5px; font-family:var(--mono); color:var(--leaf); }
+    .glossary-grid code { display:block; margin-top:8px; padding:7px 8px; background:var(--leaf-pale); overflow-wrap:anywhere; }
+
+    @media (max-width:700px) {
+      .request-map,.code-route,.driver-diff { grid-template-columns:1fr; }
+      .request-map > div,.code-route > div,.driver-diff > div { border-right:0; border-bottom:2px solid var(--ink); }
+      .request-map > div:last-child,.code-route > div:last-child,.driver-diff > div:last-child { border-bottom:0; }
+      .request-map > div::after { right:50%; top:auto; bottom:-13px; transform:translateX(50%) rotate(90deg); }
+      .envelope,.safe-compare,.glossary-grid { grid-template-columns:1fr; }
+      .placeholder { grid-template-columns:1fr; }
+      .placeholder > span { font-size:0; }
+      .placeholder > span::after { content:"↓"; font-size:25px; }
+      .type-gate { grid-template-columns:1fr; }
+      .threshold-row { grid-template-columns:88px minmax(0,1fr) 62px; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="book"><div class="book__body">
+  <div class="spine"><span>Модуль 1 · Первые данные</span></div>
+  <main class="leaf">
+    <div class="running"><p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.7</p></div>
+
+    <header class="chapter-head"><span class="chapter-num">1.7</span><h1>Запрос из программы:<br>параметры отдельно от SQL</h1><p class="lead">Программа попросит у пользователя минимальную стоимость, передаст её как число и напечатает пять подходящих позиций заказа.</p></header>
+
+    <dl class="passport">
+      <div><dt>Категория</dt><dd>Первые данные</dd></div><div><dt>Уровень</dt><dd>Начальный</dd></div>
+      <div><dt>Уже знаете</dt><dd>SELECT, WHERE, ORDER BY, LIMIT, UInt64</dd></div><div><dt>Понадобится</dt><dd>стенд 26.8.36.3, Python 3, clickhouse-connect 1.14.0</dd></div>
+    </dl>
+
+    <section class="gist" aria-label="Задача главы"><p class="gist__head">Задача главы</p><p>Пользователь вводит порог стоимости. Один и тот же SQL должен работать с любым допустимым порогом. Текст запроса и значение отправляются раздельно.</p><ol class="route" aria-label="Маршрут запроса"><li><a href="#s2"><b>Подключиться</b><small>создать клиент</small></a></li><li><a href="#s3"><b>Оставить место</b><small>{name:Type}</small></a></li><li><a href="#s4"><b>Передать число</b><small>parameters</small></a></li><li><a href="#s5"><b>Получить строки</b><small>result_rows</small></a></li><li><a href="#s7"><b>Защитить границу</b><small>без склейки SQL</small></a></li></ol></section>
+
+    <nav class="contents"><b>В этой главе</b><ol>
+      <li><a href="#s1">От фиксированного запроса к программе</a></li><li><a href="#s2">Клиент и подключение</a></li><li><a href="#s3">Место для значения</a></li><li><a href="#s4">Как едет параметр</a></li><li><a href="#s5">Получение результата</a></li><li><a href="#s6">Один запрос — разные пороги</a></li><li><a href="#s7">Почему строку не склеивают</a></li><li><a href="#s8">Тип как первая проверка</a></li><li><a href="#s9">Тот же механизм в других языках</a></li><li><a href="#s10">Частые ошибки</a></li><li><a href="#s11">Проверьте себя</a></li><li><a href="#s12">Термины и итог</a></li>
+    </ol></nav>
+
+    <h2 id="s1"><span class="sec">§1</span>Что меняется, когда запрос вызывает программа</h2>
+    <p class="purpose"><b>Зачем это знать</b>Отделим работу приложения от работы ClickHouse. Тогда код не будет выглядеть как один большой чёрный ящик.</p>
+    <p>В прошлой главе порог был записан прямо в SQL. Такой запрос отвечает только на один заранее известный вопрос.</p>
+    <figure class="code"><figcaption><span>SQL</span><span>значение находится внутри текста</span></figcaption><pre><code>WHERE qty * price &gt;= 200000</code></pre></figure>
+    <p>В программе порог появляется во время работы. Значение может прийти из терминала, веб-формы или другого сервиса. Переписывать SQL для каждого числа не нужно.</p>
+    <div class="request-map scheme" role="img" aria-label="Путь порога от ввода пользователя через Python и драйвер к ClickHouse и обратно">
+      <div><code>200000</code><b>ввод</b><small>строка из терминала</small></div>
+      <div><code>int(...)</code><b>Python</b><small>получает число</small></div>
+      <div><code>parameters</code><b>драйвер</b><small>формирует запрос</small></div>
+      <div class="is-server"><code>UInt64</code><b>ClickHouse</b><small>проверяет и выполняет</small></div>
+      <div><code>5 строк</code><b>результат</b><small>возвращается программе</small></div>
+    </div>
+    <p>Python управляет вводом и выводом. Драйвер переносит запрос. ClickHouse проверяет параметр, читает таблицу и вычисляет результат. Теперь разберём эту цепочку по частям.</p>
+
+    <h2 id="s2"><span class="sec">§2</span>Клиент представляет подключение</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Программе нужен объект, через который она отправит SQL на конкретный сервер.</p>
+    <p>Драйвер — библиотека, которая реализует протокол ClickHouse. Для Python используем официальный драйвер <code>clickhouse-connect</code>.</p>
+    <figure class="code"><figcaption><span>Терминал</span><span>установка зависимости</span></figcaption><pre><code>python -m pip install clickhouse-connect==1.14.0</code></pre></figure>
+    <p>Функция <code>get_client</code> получает адрес и учётные данные. Она возвращает объект <code>client</code>. Через него программа выполнит запрос.</p>
+    <figure class="code"><figcaption><span>Python</span><span>подключение к локальному стенду</span></figcaption><pre><code>import clickhouse_connect
+
+client = clickhouse_connect.get_client(
+    host="localhost",
+    port=8123,
+    username="student",
+    password="student",
+)</code></pre></figure>
+    <div class="code-route scheme" role="img" aria-label="Три части подключения: адрес, учетные данные и клиент">
+      <div><span>01 · КУДА</span><b>localhost:8123</b><small>HTTP-интерфейс локального сервера</small></div>
+      <div><span>02 · КТО</span><b>student</b><small>пользователь стенда</small></div>
+      <div><span>03 · ЧЕМ</span><b>client</b><small>объект для запросов</small></div>
+    </div>
+    <p>Пароль виден в коде, потому что он относится только к локальному стенду. В рабочем приложении секреты получают из окружения или хранилища секретов.</p>
+    <p>Подключение готово. Теперь нужен запрос, которому программа передаст значение.</p>
+
+    <h2 id="s3"><span class="sec">§3</span>Параметр оставляет в SQL типизированное место</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Сохраним форму запроса неизменной, но разрешим программе передавать новый порог при каждом запуске.</p>
+    <p>В бланке поле оставляют пустым, пока нужное значение неизвестно. В SQL такую роль выполняет параметр.</p>
+    <p>В ClickHouse параметр записывают как <code>{имя:Тип}</code>. Для минимальной стоимости используем имя <code>min_total</code> и тип <code>UInt64</code>.</p>
+    <figure class="code"><figcaption><span>SQL</span><span>запрос с параметром</span></figcaption><pre><code>SELECT order_id, line, title, qty * price AS line_total
+FROM shop.order_items
+WHERE line_total &gt;= {min_total:UInt64}
+ORDER BY line_total DESC, order_id, line
+LIMIT 5</code></pre></figure>
+    <div class="placeholder scheme" role="img" aria-label="Параметр min_total соединяет имя, тип и значение">
+      <div><b>имя</b><code>min_total</code><small>связывает SQL и словарь</small></div><span>+</span>
+      <div><b>тип</b><code>UInt64</code><small>задаёт допустимое значение</small></div><span>+</span>
+      <div><b>значение</b><code>200000</code><small>приходит во время запуска</small></div>
+    </div>
+    <p>Имя должно совпасть с ключом словаря Python. Тип читает сервер. Число отсутствует в тексте SQL.</p>
+    <p>Место в SQL готово. Следующий шаг связывает его с числом из программы.</p>
+
+    <h2 id="s4"><span class="sec">§4</span>Запрос и значение отправляются раздельно</h2>
+    <p class="purpose"><b>Зачем это знать</b>Раздельная передача объясняет и повторное использование запроса, и его защиту от подмены структуры.</p>
+    <p>Метод <code>query</code> получает два аргумента. Первый содержит SQL. Второй содержит значения параметров.</p>
+    <figure class="code"><figcaption><span>Python</span><span>выполнение с параметром</span></figcaption><pre><code>result = client.query(
+    SQL,
+    parameters={"min_total": min_total},
+)</code></pre></figure>
+    <div class="envelope scheme" role="img" aria-label="SQL и параметр идут в одном запросе, но в разных полях">
+      <div><b>Поле 1 · текст запроса</b><pre>WHERE line_total &gt;=
+{min_total:UInt64}</pre></div>
+      <div><b>Поле 2 · параметры</b><dl><dt>имя</dt><dd>min_total</dd><dt>значение</dt><dd>200000</dd></dl></div>
+    </div>
+    <p>Драйвер передаёт значение как <code>param_min_total</code>. Сервер находит место <code>{min_total:UInt64}</code>, разбирает число как <code>UInt64</code> и только затем выполняет <code>SELECT</code>.</p>
+    <details class="more"><summary>Что реально уходит через HTTP</summary><p>HTTP-интерфейс принимает текст SQL в теле запроса. Значение параметра передаётся отдельно под именем <code>param_min_total</code>. Драйвер формирует этот запрос.</p><figure class="code"><figcaption><span>HTTP</span><span>упрощённый вид запроса</span></figcaption><pre><code>POST /?param_min_total=200000
+
+SELECT ...
+WHERE line_total &gt;= {min_total:UInt64}</code></pre></figure></details>
+    <p>Запрос отправлен. Обратная часть цепочки начинается со строк результата.</p>
+
+    <h2 id="s5"><span class="sec">§5</span>Результат снова становится данными программы</h2>
+    <p class="purpose"><b>Зачем этот шаг</b>Запрос полезен приложению только после обработки или вывода полученных строк.</p>
+    <p>Объект <code>result</code> хранит имена столбцов, типы и строки. В этом примере достаточно пройти по <code>result_rows</code>.</p>
+    <figure class="code"><figcaption><span>Python</span><span>печать полученных строк</span></figcaption><pre><code>for order_id, line, title, line_total in result.result_rows:
+    total = f"{line_total:,}".replace(",", " ")
+    print(f"{order_id} · строка {line} · {title} · {total}")</code></pre></figure>
+    <p><b>Прогон на живых данных.</b> Скрипт выполнен на локальном стенде 26.8.36.3 с порогом 200 000.</p>
+    <figure class="code code--out"><figcaption><span>Терминал</span><span>настоящий вывод программы</span></figcaption><pre><code>Минимальная стоимость позиции: 200000
+
+Пять самых дорогих подходящих позиций:
+o-0020 · строка 1 · Ноутбук Apple MacBook Air 13 · 344 970
+o-0036 · строка 2 · Ноутбук Apple MacBook Air 13 · 344 970
+o-0052 · строка 1 · Ноутбук Apple MacBook Air 13 · 344 970
+o-0061 · строка 1 · Ноутбук Apple MacBook Air 13 · 344 970
+o-0009 · строка 3 · Ноутбук Acer Nitro V15 · 269 970
+
+Показано строк: 5</code></pre></figure>
+    <div class="table-scroll"><table><thead><tr><th>Строка кода</th><th>Что пришло</th><th>Что получилось</th></tr></thead><tbody><tr><td><code>input(...)</code></td><td>текст <code>"200000"</code></td><td>ввод пользователя</td></tr><tr><td><code>int(...)</code></td><td><code>"200000"</code></td><td>число <code>200000</code></td></tr><tr><td><code>client.query(...)</code></td><td>SQL и словарь</td><td>пять строк результата</td></tr><tr><td><code>for ... in result_rows</code></td><td>одна строка ClickHouse</td><td>одна строка терминала</td></tr></tbody></table></div>
+    <p>Сервер вернул строки, а Python выбрал их текстовое представление. Это граница ответственности между базой и приложением.</p>
+    <p><a class="repo" href="assets/query_params.py">Скачать query_params.py</a> <a class="repo" href="assets/requirements.txt">Скачать requirements.txt</a></p>
+    <p>Полный цикл готов. Теперь изменим только входной порог и сравним результаты.</p>
+
+    <h2 id="s6"><span class="sec">§6</span>Один SQL отвечает на разные вопросы</h2>
+    <p class="purpose"><b>Зачем это проверить</b>Меняется значение. Текст запроса остаётся прежним.</p>
+    <p>На стенде выполнен один и тот же запрос подсчёта. Менялся только <code>min_total</code>.</p>
+    <div class="thresholds scheme" role="img" aria-label="При пороге 200000 подходят 16 строк, при 300000 четыре, при 400000 ни одной">
+      <div class="threshold-row"><code>200 000</code><div class="threshold-track"><div class="threshold-fill" style="width:100%"></div></div><b>16 строк</b></div>
+      <div class="threshold-row"><code>300 000</code><div class="threshold-track"><div class="threshold-fill" style="width:25%"></div></div><b>4 строки</b></div>
+      <div class="threshold-row"><code>400 000</code><div class="threshold-track"><div class="threshold-fill" style="width:0%"></div></div><b>0 строк</b></div>
+    </div>
+    <p>Чем выше порог, тем меньше позиций проходит условие. При 200 000 подходят 16 строк, но основной запрос показывает только первые пять из-за <code>LIMIT 5</code>.</p>
+    <p>Свойство параметра теперь видно на числах: SQL описывает постоянное правило, значение задаёт конкретный запуск.</p>
+    <p>Постоянная структура запроса также сохраняет границу между командой и внешними данными.</p>
+
+    <h2 id="s7"><span class="sec">§7</span>Значение не должно становиться частью SQL</h2>
+    <p class="purpose"><b>Зачем это знать</b>Параметры сохраняют границу между данными пользователя и командами базы.</p>
+    <p>Строковая подстановка сначала создаёт новый текст SQL. Если значение пришло извне, оно может изменить смысл этого текста.</p>
+    <div class="safe-compare scheme" aria-label="Сравнение склейки SQL и параметризованного запроса">
+      <article><h3>Склейка текста</h3><pre><code>sql = f"... &gt;= {value}"
+client.query(sql)</code></pre><p>Значение попадает внутрь команды. Программе приходится самостоятельно отвечать за формат и экранирование.</p></article>
+      <article><h3>Параметр</h3><pre><code>sql = "... &gt;= {min:UInt64}"
+client.query(sql,
+    parameters={"min": value})</code></pre><p>Структура SQL остаётся прежней. Значение проходит отдельный разбор по указанному типу.</p></article>
+    </div>
+    <p>Это снижает риск SQL-инъекции. Пользовательское значение остаётся значением и не превращается в оператор, условие или комментарий.</p>
+    <details class="more"><summary>Границы подстановки параметра</summary><p>Через <code>{name:Type}</code> передают литерал или идентификатор подходящего типа. Подстановка целого условия <code>WHERE</code>, направления сортировки или нескольких команд не поддерживается. Структуру запроса выбирает программа из заранее написанных вариантов.</p></details>
+    <p>Отделение значения защищает структуру SQL. Указанный рядом тип создаёт следующую границу проверки.</p>
+
+    <h2 id="s8"><span class="sec">§8</span>Тип отсекает неподходящее значение</h2>
+    <p class="purpose"><b>Зачем это проверить</b>Увидим, где заканчивается проверка Python и начинается проверка ClickHouse.</p>
+    <p>Функция <code>int</code> принимает отрицательное число. Но <code>UInt64</code> означает целое без знака. Поэтому сервер отвергает <code>-1</code>.</p>
+    <div class="type-gate scheme" role="img" aria-label="Значение 200000 проходит проверку UInt64, а минус один отклоняется">
+      <div class="accepted"><b>200000</b><small>целое, неотрицательное</small></div>
+      <div class="gate"><b>UInt64</b><small>проверка типа</small></div>
+      <div class="rejected"><b>−1</b><small>BAD_QUERY_PARAMETER</small></div>
+    </div>
+    <figure class="code code--out"><figcaption><span>ClickHouse</span><span>сокращённое сообщение сервера</span></figcaption><pre><code>Value -1 cannot be parsed as UInt64
+for query parameter 'min_total'
+(BAD_QUERY_PARAMETER)</code></pre></figure>
+    <p>Тип параметра — первая серверная граница. Прикладное правило остаётся в программе: например, она может заранее потребовать порог от 10 000 до 500 000 и показать понятную подсказку.</p>
+    <p>Проверка выполняется на сервере и сохраняется при смене языка программы.</p>
+
+    <h2 id="s9"><span class="sec">§9</span>SQL одинаковый, вызов драйвера различается</h2>
+    <p class="purpose"><b>Зачем это сравнить</b>Отделим синтаксис ClickHouse от синтаксиса языка программирования.</p>
+    <p>Во всех вариантах сервер получает <code>{min_total:UInt64}</code>. Отличается только способ передать пару «имя → значение».</p>
+    <div class="driver-diff scheme" role="img" aria-label="Четыре языка используют один SQL, но разные API передачи параметра">
+      <div><b>Python</b><code>parameters={...}</code><small>HTTP-драйвер</small></div>
+      <div><b>Go</b><code>clickhouse.Named</code><small>официальный драйвер</small></div>
+      <div><b>C++</b><code>Query.SetParam</code><small>native protocol</small></div>
+      <div><b>Ruby</b><code>param_min_total</code><small>HTTP-интерфейс</small></div>
+    </div>
+    <figure class="code" data-lang="python"><figcaption><span>Python</span><span>словарь значений</span></figcaption><pre><code>result = client.query(
+    SQL,
+    parameters={"min_total": 200_000},
+)</code></pre></figure>
+    <figure class="code" data-lang="go"><figcaption><span>Go</span><span>именованный аргумент</span></figcaption><pre><code>rows, err := conn.Query(
+    context.Background(),
+    sqlText,
+    clickhouse.Named("min_total", "200000"),
+)</code></pre></figure>
+    <figure class="code" data-lang="cpp"><figcaption><span>C++</span><span>параметр объекта Query</span></figcaption><pre><code>clickhouse::Query query(sql_text);
+query.SetParam("min_total", "200000");
+query.OnData([](const clickhouse::Block&amp; block) {
+    // обработка строк блока
+});
+client.Select(query);</code></pre></figure>
+    <figure class="code" data-lang="ruby"><figcaption><span>Ruby</span><span>параметр HTTP-запроса</span></figcaption><pre><code>uri.query = URI.encode_www_form(
+  param_min_total: 200_000
+)
+request = Net::HTTP::Post.new(uri)
+request.body = sql_text</code></pre></figure>
+    <p>Менять SQL при переходе между языками не требуется. Меняется обвязка: подключение, передача параметров и чтение результата.</p>
+    <details class="more"><summary>Почему Ruby показан через HTTP</summary><p>У ClickHouse нет одного официального Ruby-клиента с таким же статусом, как у Python и Go. HTTP-интерфейс сервера остаётся стабильной основой: параметр передаётся как <code>param_min_total</code>, а SQL — в теле запроса.</p></details>
+    <p>API различаются, но ошибки привязки повторяются: имя, тип и значение должны соответствовать друг другу.</p>
+
+    <h2 id="s10"><span class="sec">§10</span>Частые ошибки</h2>
+    <details class="err"><summary>Имя в SQL и словаре различается</summary><p>В SQL написано <code>{min_total:UInt64}</code>. Словарь с ключом <code>minimum</code> не содержит нужного имени. Используйте одно имя на обеих сторонах.</p></details>
+    <details class="err"><summary>Фигурные скобки помещены в кавычки</summary><p><code>'{min_total:UInt64}'</code> становится обычной строкой. Параметр пишут без кавычек: <code>{min_total:UInt64}</code>.</p></details>
+    <details class="err"><summary>Значение вставлено через f-строку</summary><p>Так параметра уже нет: программа собирает новый SQL. Оставьте место <code>{name:Type}</code> и передайте словарь через <code>parameters</code>.</p></details>
+    <details class="err"><summary>Порт перепутан</summary><p><code>clickhouse-connect</code> в этом примере использует HTTP-порт <code>8123</code>. Native protocol локального стенда доступен на другом порту.</p></details>
+    <details class="err"><summary>Серверный параметр используют не в SELECT</summary><p>Лучше всего серверная подстановка поддерживается в запросах чтения. Для вставки данных драйвер предоставляет отдельные методы.</p></details>
+
+    <h2 id="s11"><span class="sec">§11</span>Проверьте себя</h2>
+    <div class="quiz"><ol>
+      <li><p>Почему <code>min_total</code> встречается и в SQL, и в словаре?</p><details><summary>Ответ</summary><p>Имя связывает типизированное место в SQL с конкретным значением программы.</p></details></li>
+      <li><p>Кто проверяет, что <code>-1</code> не подходит для <code>UInt64</code>?</p><details><summary>Ответ</summary><p>ClickHouse разбирает значение согласно типу параметра и возвращает ошибку до выполнения <code>SELECT</code>.</p></details></li>
+      <li><p>Почему при пороге 200 000 программа печатает пять строк, хотя условию подходят 16?</p><details><summary>Ответ</summary><p>После фильтра и сортировки запрос применяет <code>LIMIT 5</code>.</p></details></li>
+      <li><p>Можно ли передать через параметр текст <code>ORDER BY line_total DESC</code>?</p><details><summary>Ответ</summary><p>Нет. Параметр представляет значение или подходящий идентификатор, но не произвольный фрагмент SQL.</p></details></li>
+    </ol></div>
+
+    <h2 id="s12"><span class="sec">§12</span>Термины и итог</h2>
+    <p class="purpose"><b>Зачем этот раздел</b>Соберём всю цепочку в короткие формулировки, к которым можно вернуться перед следующей главой.</p>
+    <div class="glossary-grid scheme">
+      <div><b>Драйвер</b><span>Библиотека, которая связывает программу с ClickHouse.</span><code>clickhouse_connect</code></div>
+      <div><b>Клиент</b><span>Объект с адресом и учётными данными подключения.</span><code>client.query(...)</code></div>
+      <div><b>Параметр запроса</b><span>Типизированное место для значения, известного во время запуска.</span><code>{min_total:UInt64}</code></div>
+      <div><b>Привязка</b><span>Связь имени параметра с отдельным значением программы.</span><code>{"min_total": 200000}</code></div>
+      <div><b>Результат</b><span>Столбцы и строки, которые сервер вернул клиенту.</span><code>result.result_rows</code></div>
+      <div><b>SQL-инъекция</b><span>Изменение структуры SQL через данные, ошибочно вклеенные в команду.</span><code>значение ≠ SQL</code></div>
+    </div>
+    <aside class="margin-note"><b>Итог цепочки</b><p>Программа передаёт SQL и значения отдельно. Драйвер доставляет их, ClickHouse проверяет типы и выполняет запрос, а программа обрабатывает готовые строки.</p></aside>
+    <p>Теперь приложение безопасно читает данные по входному значению. Следующий шаг — жизненный цикл изменения и удаления уже записанных строк.</p>
+
+    <details class="more"><summary>Источники и границы примера</summary><ul><li><a href="https://clickhouse.com/docs/integrations/language-clients/python/driver-api">ClickHouse: Python driver API и server-side binding</a></li><li><a href="https://clickhouse.com/docs/integrations/language-clients/go/clickhouse-api">ClickHouse: Go client API</a></li><li><a href="https://clickhouse.com/docs/interfaces/http">ClickHouse: HTTP interface и query parameters</a></li><li><a href="https://github.com/ClickHouse/clickhouse-cpp">ClickHouse C++ client</a></li></ul><p>Числа 16, 4 и 0 получены на детерминированных данных локального стенда версии 26.8.36.3. Учётные данные подходят только для этого окружения.</p></details>
+
+    <div class="pager"><a href="../16-select/index.html">← 1.6 SELECT</a><a href="../../index.html#modules">К оглавлению модуля 1 →</a></div>
+    <div class="colophon"><span>Глава 1.7 · Запрос из программы и параметры · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+  </main>
+</div></div>
+<script src="../../book.js"></script>
+</body>
+</html>
