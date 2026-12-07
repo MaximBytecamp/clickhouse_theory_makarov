@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C1A24">
-  <title>1.6 SELECT: как запрос превращает таблицу в ответ · Справочник по ClickHouse</title>
+  <title>1.6 SELECT: как база данных отвечает на вопрос · Справочник по ClickHouse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=Roboto+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
@@ -44,6 +44,37 @@
     .query-parts code,.query-parts b,.query-parts small { display:block; }
     .query-parts code { margin-bottom:5px; color:var(--leaf); font-weight:700; }
     .query-parts small { margin-top:4px; color:var(--ink-soft); }
+    .lecture-map { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:24px 0; border:2px solid var(--ink); }
+    .lecture-map > div { padding:14px; border-right:1px solid var(--ink); }
+    .lecture-map > div:last-child { border-right:0; }
+    .lecture-map b,.lecture-map span { display:block; }
+    .lecture-map b { margin-bottom:6px; }
+    .lecture-map span { color:var(--ink-soft); font-size:14px; }
+    .concept-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:20px 0; }
+    .concept-pair > div { padding:16px; border:1px solid var(--rule); background:var(--page); }
+    .concept-pair h3 { margin:0 0 8px; font-size:18px; }
+    .mini-data { margin:20px 0; overflow-x:auto; }
+    .mini-data table { width:100%; border-collapse:collapse; }
+    .mini-data th,.mini-data td { padding:9px 10px; border-bottom:1px solid var(--rule); text-align:left; white-space:nowrap; }
+    .mini-data th { background:var(--leaf-pale); }
+    .mini-data tr[data-pass="false"] { opacity:.48; text-decoration:line-through; }
+    .order-lab { margin:24px 0; border:2px solid var(--ink); background:var(--page); }
+    .order-lab__controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:2px solid var(--ink); }
+    .order-lab button { appearance:none; border:0; border-right:1px solid var(--ink); padding:13px; background:transparent; color:var(--ink); font:700 14px/1.35 var(--body); cursor:pointer; }
+    .order-lab button:last-child { border-right:0; }
+    .order-lab button[aria-pressed="true"] { background:var(--ink); color:var(--page); }
+    .order-lab__body { display:grid; grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr); gap:18px; padding:18px; }
+    .order-lab__body h3 { margin-top:0; }
+    .order-lab__rows { display:grid; gap:7px; }
+    .order-lab__row { display:grid; grid-template-columns:34px minmax(0,1fr) 92px; gap:8px; padding:8px 10px; background:var(--paper); align-items:center; }
+    .order-lab__row b:last-child { text-align:right; font-family:var(--mono); }
+    .order-lab__row.is-out { opacity:.4; }
+    .order-lab__row.is-boundary { border-top:3px solid var(--ink); }
+    .bridge { margin:28px 0 0; padding-top:16px; border-top:1px solid var(--rule); font-weight:600; }
+    .glossary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
+    .glossary-grid > div { padding:15px; border:1px solid var(--rule); }
+    .glossary-grid dt { font-weight:700; }
+    .glossary-grid dd { margin:6px 0 0; color:var(--ink-soft); }
     @media (max-width:760px) {
       .query-lab__stages { grid-template-columns:1fr; }
       .query-lab__stage { border-right:0; border-bottom:1px solid var(--ink); }
@@ -52,6 +83,10 @@
       .query-parts { grid-template-columns:1fr; }
       .query-parts > div { border-right:0; border-bottom:1px solid var(--ink); }
       .query-parts > div:last-child { border-bottom:0; }
+      .lecture-map,.concept-pair,.glossary-grid { grid-template-columns:1fr; }
+      .lecture-map > div { border-right:0; border-bottom:1px solid var(--ink); }
+      .lecture-map > div:last-child { border-bottom:0; }
+      .order-lab__body { grid-template-columns:1fr; }
     }
     @media (max-width:520px) {
       .query-lab__head { grid-template-columns:1fr; align-items:start; }
@@ -67,6 +102,9 @@
       .query-lab th:first-child,.query-lab th:last-child { font-size:0; }
       .query-lab th:first-child::after { content:"заказ"; font-size:10px; }
       .query-lab th:last-child::after { content:"сумма"; font-size:10px; }
+      .order-lab__controls { grid-template-columns:1fr; }
+      .order-lab button { border-right:0; border-bottom:1px solid var(--ink); }
+      .order-lab button:last-child { border-bottom:0; }
     }
   </style>
 </head>
@@ -76,42 +114,88 @@
   <main class="leaf">
     <div class="running"><p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.6</p></div>
 
-    <header class="chapter-head"><span class="chapter-num">1.6</span><h1>SELECT:<br>как таблица становится ответом</h1><p class="lead">Соберём один запрос к позициям заказов и увидим, что меняется после каждой его части.</p></header>
+    <header class="chapter-head"><span class="chapter-num">1.6</span><h1>SELECT:<br>как база данных отвечает на вопрос</h1><p class="lead">В этой главе разберём чтение таблицы как последовательное построение ответа. Запрос будет проверен по строкам, вычислениям, порядку и границе результата.</p></header>
 
     <dl class="passport">
-      <div><dt>Задача</dt><dd>найти пять самых дорогих позиций с количеством больше одного</dd></div>
+      <div><dt>Продолжительность</dt><dd>одна лекция с демонстрацией и заданиями</dd></div>
       <div><dt>Данные</dt><dd><code>shop.order_items</code>, 271 строка</dd></div>
-      <div><dt>Уже знаете</dt><dd>таблица, строка, столбец, тип данных, INSERT</dd></div>
-      <div><dt>Результат</dt><dd>запрос с <code>SELECT</code>, <code>WHERE</code>, <code>ORDER BY</code> и <code>LIMIT</code></dd></div>
+      <div><dt>Исходные знания</dt><dd>таблица, строка, столбец, тип данных, INSERT</dd></div>
+      <div><dt>Результат</dt><dd>обоснованный запрос с <code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, <code>ORDER BY</code> и <code>LIMIT</code></dd></div>
     </dl>
 
-    <section class="gist" aria-label="Суть главы">
-      <p class="gist__head">Суть за две минуты</p>
-      <div class="gist__cards">
-        <div><b data-n="1">Сначала определяем ответ</b><p>Требуются пять позиций по точному правилу.</p></div>
-        <div><b data-n="2">Каждая часть меняет одно</b><p><code>WHERE</code> — строки, <code>SELECT</code> — столбцы, <code>ORDER BY</code> — порядок.</p></div>
-        <div><b data-n="3">LIMIT работает последним</b><p>Первые пять имеют смысл только после воспроизводимой сортировки.</p></div>
-      </div>
-    </section>
+    <p>После вставки данных таблица содержит факты, но ещё не содержит готовых ответов на будущие вопросы. В <code>shop.order_items</code> записаны товары, количество и цена одной единицы. Вопрос «какие пять позиций дали наибольшую стоимость» требует нового результата, которого нет среди исходных столбцов.</p>
+    <p>Этот результат нужно построить. Сначала определяется источник строк. Затем выбираются подходящие записи, для каждой вычисляется стоимость, после чего строки получают порядок и границу. SQL описывает эти требования одним выражением <code>SELECT</code>.</p>
+    <p>На протяжении главы используется один вопрос: найти пять самых дорогих позиций заказов, в которых куплено больше одной единицы товара. Благодаря одному сквозному примеру будет видно, какую часть смысла добавляет каждая конструкция.</p>
+
+    <div class="lecture-map" aria-label="Маршрут построения ответа">
+      <div><b>1. Определить результат</b><span>Какие строки и столбцы должны оказаться в ответе</span></div>
+      <div><b>2. Записать правила</b><span>Источник, условие, выражение, порядок и граница</span></div>
+      <div><b>3. Выполнить запрос</b><span>Получить результат на данных стенда</span></div>
+      <div><b>4. Проверить ответ</b><span>Подтвердить каждое заявленное правило</span></div>
+    </div>
 
     <nav class="contents"><b>В этой главе</b><ol>
-      <li><a href="#task">Вопрос к данным</a></li>
-      <li><a href="#model">Живая модель запроса</a></li>
-      <li><a href="#sql">Тот же запрос на SQL</a></li>
-      <li><a href="#check">Проверка результата</a></li>
-      <li><a href="#practice">Изменить запрос самостоятельно</a></li>
+      <li><a href="#result">Таблица как вход и результат</a></li>
+      <li><a href="#projection">Столбцы и вычисляемые выражения</a></li>
+      <li><a href="#filter">Отбор строк через WHERE</a></li>
+      <li><a href="#model">Логическая последовательность запроса</a></li>
+      <li><a href="#order">Порядок и воспроизводимый top-N</a></li>
+      <li><a href="#sql">Запуск на стенде</a></li>
+      <li><a href="#check">Проверка правильности</a></li>
+      <li><a href="#practice">Исследование запроса</a></li>
     </ol></nav>
 
-    <h2 id="task"><span class="sec">§1</span>Какой ответ требуется</h2>
-    <p>Одна строка <code>shop.order_items</code> — одна позиция заказа: конкретный товар, его количество <code>qty</code> и цена одной единицы <code>price</code>. Один заказ может состоять из нескольких таких строк.</p>
-    <figure class="shot"><img loading="lazy" src="../../shots/16-01-source-row.png" alt="Две позиции заказа o-0020; первая строка выделена рамкой"><figcaption>Две позиции одного заказа в таблице order_items</figcaption></figure>
-    <p>Для отчёта нужна стоимость позиции: <code>qty * price</code>. Затем остаются строки, где количество больше одного. Их надо расположить от большей стоимости к меньшей и взять первые пять.</p>
-    <p class="check">вы можете назвать четыре правила ответа: какие столбцы вывести, какие строки оставить, как их расположить и сколько вернуть.</p>
+    <h2 id="result"><span class="sec">§1</span>Таблица служит входом, запрос создаёт новый результат</h2>
+    <p>Строка <code>shop.order_items</code> описывает одну позицию заказа. Например, заказ <code>o-0020</code> содержит MacBook в количестве трёх единиц и кабель в количестве двух единиц. Эти товары принадлежат одному заказу, но записаны отдельными строками, потому что у них различаются название, количество и цена.</p>
+    <p>На кадре показаны обе строки заказа. Проследите границы записи: <code>order_id</code> повторяется, а <code>line</code> различает позиции внутри заказа.</p>
+    <figure class="shot"><img loading="lazy" src="../../shots/16-01-source-row.png" alt="Две позиции заказа o-0020; первая строка выделена рамкой"><figcaption>Позиции заказа o-0020 в таблице order_items</figcaption></figure>
+    <p>Таблица хранит цену одной единицы в <code>price</code> и количество в <code>qty</code>. Стоимость всей позиции приходится вычислять умножением. Для MacBook получается 3 × 114 990 = 344 970 ₽, а для кабеля — 2 × 790 = 1 580 ₽.</p>
+    <p>Результат запроса тоже имеет строки и столбцы. Он существует во время выполнения запроса и передаётся клиенту. Исходная таблица при чтении сохраняет прежнюю структуру и значения.</p>
+    <div class="concept-pair">
+      <div><h3>Исходная таблица</h3><p>Содержит сохранённые факты: заказ, позицию, товар, количество и цену единицы.</p></div>
+      <div><h3>Результат SELECT</h3><p>Содержит выбранные строки, нужные поля и вычисления для поставленного вопроса.</p></div>
+    </div>
+    <p>Значит, первый шаг состоит в описании формы ответа. Для нашей задачи нужны номер заказа, номер позиции, товар, количество, цена и вычисленная стоимость.</p>
+    <p class="bridge">Форма результата задаётся списком после <code>SELECT</code>. Сначала разберём сохранённые столбцы и выражение, которое создаёт новое значение.</p>
 
-    <h2 id="model"><span class="sec">§2</span>Проследите, как меняется результат</h2>
-    <p>Нажимайте части запроса слева направо. Модель показывает изменение ответа: число строк, набор столбцов, порядок и границу результата.</p>
+    <h2 id="projection"><span class="sec">§2</span>SELECT формирует столбцы ответа</h2>
+    <p>Список после <code>SELECT</code> называется <strong>проекцией</strong>. Он перечисляет столбцы и выражения, которые войдут в результат. Порядок элементов в этом списке становится порядком столбцов ответа.</p>
+    <figure class="code"><figcaption><span>проекция</span><span>поля и вычисление</span></figcaption><pre><code>SELECT
+    order_id,
+    line,
+    title,
+    qty,
+    price,
+    qty * price AS line_total
+FROM shop.order_items;</code></pre></figure>
+    <p>Первые пять элементов обращаются к сохранённым столбцам. Шестой элемент — выражение <code>qty * price</code>. ClickHouse вычисляет его отдельно для каждой строки, поэтому значение зависит от количества и цены этой позиции.</p>
+    <p><code>AS line_total</code> задаёт псевдоним вычисляемому столбцу. Псевдоним делает название результата понятным и позволяет сослаться на него при сортировке. Структура <code>shop.order_items</code> сохраняется без нового столбца.</p>
+    <div class="mini-data"><table><caption>Вычисление выражения для трёх строк</caption><thead><tr><th>Товар</th><th>qty</th><th>price</th><th>qty × price</th><th>line_total</th></tr></thead><tbody>
+      <tr><td>MacBook Air 13</td><td>3</td><td>114 990</td><td>3 × 114 990</td><td>344 970</td></tr>
+      <tr><td>Кабель USB-C</td><td>2</td><td>790</td><td>2 × 790</td><td>1 580</td></tr>
+      <tr><td>Веб-камера C920</td><td>1</td><td>6 790</td><td>1 × 6 790</td><td>6 790</td></tr>
+    </tbody></table></div>
+    <p>Построчное вычисление даёт разные значения для каждого сочетания количества и цены. Две единицы дешёвого товара могут стоить меньше одной единицы дорогого. Поэтому условие по количеству и сортировка по стоимости решают разные части задачи.</p>
+    <p class="bridge">Проекция определила столбцы ответа. Теперь нужно сократить исходные 271 строку до позиций, где количество больше одного.</p>
 
-    <section class="query-lab" aria-labelledby="query-lab-title">
+    <h2 id="filter"><span class="sec">§3</span>WHERE проверяет условие для каждой строки</h2>
+    <p>Конструкция <code>WHERE</code> задаёт условие отбора. Для каждой строки вычисляется выражение <code>qty &gt; 1</code>. Строка проходит дальше, когда условие истинно.</p>
+    <figure class="code"><figcaption><span>условие</span><span>количество больше одного</span></figcaption><pre><code>WHERE qty &gt; 1</code></pre></figure>
+    <p>Знак сравнения определяет границу множества. Значение 2 проходит условие <code>&gt; 1</code>, значение 1 исключается. Запись <code>&gt;= 1</code> изменила бы смысл и пропустила все положительные количества.</p>
+    <div class="mini-data"><table><caption>Проверка условия qty &gt; 1</caption><thead><tr><th>Товар</th><th>qty</th><th>Результат условия</th><th>Дальнейшая обработка</th></tr></thead><tbody>
+      <tr data-pass="true"><td>MacBook Air 13</td><td>3</td><td>истина</td><td>строка остаётся</td></tr>
+      <tr data-pass="true"><td>Кабель USB-C</td><td>2</td><td>истина</td><td>строка остаётся</td></tr>
+      <tr data-pass="false"><td>Веб-камера C920</td><td>1</td><td>ложь</td><td>строка исключается</td></tr>
+    </tbody></table></div>
+    <p>На полном наборе условие оставляет 112 строк из 271. Это число подтверждает объём результата после отбора, но ещё ничего не говорит о порядке строк.</p>
+    <p>Если условие обращается к <code>Nullable</code>-столбцу и получает <code>NULL</code>, такая строка также не проходит <code>WHERE</code>. Для явной работы с пустым значением используются проверки <code>IS NULL</code> и <code>IS NOT NULL</code>, знакомые по главе 1.3.</p>
+    <p class="bridge">Теперь известны столбцы и строки результата. Осталось соединить части запроса в одну логическую последовательность и проследить изменение набора данных.</p>
+
+    <h2 id="model"><span class="sec">§4</span>Части запроса преобразуют результат последовательно</h2>
+    <p>В тексте SQL конструкции записываются в установленном синтаксическом порядке: <code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT</code>. Для рассуждения о результате удобнее начать с источника: взять таблицу, оставить строки, сформировать столбцы, задать порядок и провести границу.</p>
+    <p>Интерактивная модель показывает эту логическую последовательность. Она использует реальные количества строк стенда и шесть проверенных позиций. Нажимайте этапы слева направо и следите за числом строк, составом столбцов и порядком.</p>
+
+    <section class="query-lab scheme" aria-labelledby="query-lab-title">
       <div class="query-lab__head">
         <div><h3 id="query-lab-title">Конвейер результата</h3><p>Один вопрос к данным, пять преобразований</p></div>
         <div class="query-lab__metric" aria-live="polite"><output id="ql-value">271</output><span id="ql-unit">строка в источнике</span></div>
@@ -139,53 +223,104 @@
       <p class="query-lab__note">Модель показывает изменение результата. Физический план выполнения ClickHouse разбирается в модуле о чтении данных.</p>
     </section>
 
-    <p><code>WHERE</code> сокращает число строк с 271 до 112. <code>SELECT</code> оставляет пять исходных полей и добавляет шестое — вычисляемый <code>line_total</code>. <code>ORDER BY</code> задаёт полный порядок, а <code>LIMIT</code> проводит границу после пятой строки.</p>
+    <p>После <code>FROM</code> доступны 271 строка таблицы. <code>WHERE</code> оставляет 112 позиций с количеством 2 или 3. <code>SELECT</code> формирует шесть столбцов, включая вычисляемый <code>line_total</code>. Затем <code>ORDER BY</code> располагает строки, а <code>LIMIT</code> оставляет первые пять.</p>
+    <p>Эта последовательность описывает смысл запроса. Физическое выполнение устроено сложнее: ClickHouse строит план, использует индекс таблицы, читает данные блоками и может переносить фильтрацию в <code>PREWHERE</code>. Эти механизмы будут разобраны в модуле о MergeTree и скорости.</p>
+    <p class="bridge">Логическая модель подвела нас к двум последним конструкциям. Их нужно рассмотреть вместе, потому что граница <code>LIMIT</code> получает смысл только после заданного порядка.</p>
 
-    <h2 id="sql"><span class="sec">§3</span>Запишите те же действия на SQL</h2>
+    <h2 id="order"><span class="sec">§5</span>ORDER BY и LIMIT создают воспроизводимый top-N</h2>
+    <p>Таблица не обещает порядок строк в результате обычного чтения. Физический порядок частей, параллельное выполнение и слияние потоков могут влиять на последовательность выдачи. Поэтому понятие «пять самых дорогих» требует явной сортировки.</p>
+    <p><code>ORDER BY line_total DESC</code> располагает стоимость по убыванию. Направление <code>DESC</code> ставит большие значения раньше меньших. После этого <code>LIMIT 5</code> проводит границу после пятой строки.</p>
+    <p>У четырёх позиций MacBook одинаковая стоимость 344 970 ₽. Одного <code>line_total</code> недостаточно для полного порядка между ними. Дополнительные поля <code>order_id</code> и <code>line</code> определяют последовательность при равной стоимости.</p>
+
+    <section class="order-lab scheme" id="orderLab" aria-labelledby="order-lab-title">
+      <div class="order-lab__controls" role="group" aria-label="Способ формирования первых пяти строк">
+        <button type="button" data-order="none" aria-pressed="true">LIMIT без порядка</button>
+        <button type="button" data-order="total" aria-pressed="false">Только стоимость</button>
+        <button type="button" data-order="full" aria-pressed="false">Полный порядок</button>
+      </div>
+      <div class="order-lab__body">
+        <div><h3 id="order-lab-title">Что означает первая пятёрка</h3><p id="order-copy"></p></div>
+        <div class="order-lab__rows" id="order-rows"></div>
+      </div>
+    </section>
+
+    <p>В первом состоянии показаны пять строк без правила ранжирования. Такой ответ нельзя называть самыми дорогими позициями. Во втором состоянии суммы упорядочены, но положение четырёх равных строк остаётся неопределённым. Третье состояние добавляет номера заказа и позиции, поэтому одинаковые входные данные дают одинаковую последовательность.</p>
+    <p><strong>Top-N</strong> — это первые N строк после сортировки по показателю и правилам разрешения равенства. В нашей задаче N равно пяти.</p>
+    <p class="bridge">Все требования к результату теперь определены. Их можно записать одним запросом и выполнить на полном наборе данных.</p>
+
+    <h2 id="sql"><span class="sec">§6</span>Запуск полного запроса на стенде</h2>
+    <p>Запрос читается как единое утверждение: сформировать шесть столбцов из <code>shop.order_items</code>, оставить количество больше одного, упорядочить по стоимости и идентификаторам, вернуть пять строк.</p>
     <figure class="code"><figcaption><span>Play UI</span><span>пять самых дорогих позиций</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
        qty * price AS line_total
 FROM shop.order_items
 WHERE qty &gt; 1
 ORDER BY line_total DESC, order_id, line
 LIMIT 5;</code></pre></figure>
+    <p>Переносы строк и отступы показывают структуру: элементы проекции расположены вертикально, а каждая следующая конструкция начинается с новой строки. Точка с запятой завершает запрос.</p>
+    <p>На кадре Play UI видны текст запроса и пять строк ответа. Первые четыре строки имеют одинаковую стоимость MacBook, а пятая содержит ноутбук Acer стоимостью 269 970 ₽.</p>
+    <figure class="shot"><img loading="lazy" src="../../shots/16-02-final-query.png" alt="Play UI показывает итоговый запрос и пять строк результата"><figcaption>Полный запрос и пять строк результата в Play UI</figcaption></figure>
+    <p>Кадр подтверждает форму ответа, однако успешное выполнение ещё не доказывает правильность поставленного отчёта. Для этого каждое требование проверяется отдельно.</p>
+    <p class="bridge">Следующий раздел превращает условие задачи в список проверок. Этот приём пригодится для любого аналитического запроса.</p>
 
-    <div class="query-parts" aria-label="Назначение частей запроса">
-      <div><code>FROM</code><b>Источник</b><small>таблица с 271 позицией</small></div>
-      <div><code>WHERE</code><b>Строки</b><small>количество больше одного</small></div>
-      <div><code>SELECT</code><b>Столбцы</b><small>поля и стоимость позиции</small></div>
-      <div><code>ORDER BY</code><b>Порядок</b><small>дорогие сверху, равные — стабильно</small></div>
-      <div><code>LIMIT</code><b>Граница</b><small>до пяти строк</small></div>
-    </div>
+    <h2 id="check"><span class="sec">§7</span>Правильность результата проверяется по требованиям</h2>
+    <p>Сначала проверяется число строк: <code>LIMIT 5</code> должен вернуть не более пяти записей. В нашем наборе подходящих строк больше пяти, поэтому ответ содержит пять.</p>
+    <p>Затем проверяется условие. Все значения <code>qty</code> равны трём и удовлетворяют выражению <code>qty &gt; 1</code>. После этого пересчитывается хотя бы одно выражение: 3 × 114 990 = 344 970, что совпадает с <code>line_total</code>.</p>
+    <p>Последняя проверка относится к порядку. Значения <code>line_total</code> идут по убыванию. Четыре равных значения расположены по <code>order_id</code>, затем по <code>line</code>.</p>
+    <div class="table-scroll"><table><caption>Проверка требований запроса</caption><thead><tr><th>Требование</th><th>Наблюдение</th><th>Вывод</th></tr></thead><tbody>
+      <tr><td>Количество больше одного</td><td>У всех пяти строк qty = 3</td><td>WHERE выполнен</td></tr>
+      <tr><td>Стоимость позиции</td><td>qty × price совпадает с line_total</td><td>Выражение вычислено верно</td></tr>
+      <tr><td>Убывание стоимости</td><td>344 970, 344 970, 344 970, 344 970, 269 970</td><td>DESC применён</td></tr>
+      <tr><td>Разрешение равенства</td><td>o-0020, o-0036, o-0052, o-0061</td><td>Дополнительный порядок соблюдён</td></tr>
+      <tr><td>Граница</td><td>Показано пять строк</td><td>LIMIT применён после сортировки</td></tr>
+    </tbody></table></div>
 
-    <p>Псевдоним <code>AS line_total</code> даёт имя результату умножения. Структура таблицы остаётся прежней. Значение существует в ответе этого запроса.</p>
-    <p><code>order_id</code> и <code>line</code> после <code>line_total DESC</code> нужны для равных сумм. Без них пять строк с одинаковой стоимостью могут располагаться неоднозначно.</p>
+    <details class="err"><summary>В ответ попали позиции с qty = 1<small>условие стало шире поставленного требования</small></summary><p>Сравните оператор с формулировкой «больше одного». Ей соответствует <code>qty &gt; 1</code>. Оператор <code>&gt;= 1</code> включает единицу.</p></details>
+    <details class="err"><summary>Дешёвые позиции оказались сверху<small>направление сортировки задано неверно</small></summary><p><code>ASC</code> располагает значения по возрастанию. Для дорогих позиций в начале требуется <code>DESC</code>.</p></details>
+    <details class="err"><summary>Пять строк меняют порядок между запусками<small>сортировка не разрешает равные значения</small></summary><p>Добавьте поля с уникальным сочетанием после основного показателя: <code>ORDER BY line_total DESC, order_id, line</code>.</p></details>
+    <details class="err"><summary>Unknown expression identifier name<small>в запросе указано отсутствующее имя</small></summary><p>Проверьте структуру через <code>DESCRIBE shop.order_items</code>. В этой таблице название товара хранится в <code>title</code>.</p><figure class="shot"><img loading="lazy" src="../../shots/16-03-unknown-column.png" alt="Play UI показывает ошибку UNKNOWN_IDENTIFIER для столбца name"><figcaption>Сообщение UNKNOWN_IDENTIFIER для отсутствующего столбца name</figcaption></figure></details>
+    <p class="bridge">После проверки готового ответа полезно изменить одно требование и заранее предсказать последствия. Так конструкции SQL связываются со смыслом задачи.</p>
 
-    <h2 id="check"><span class="sec">§4</span>Проверка правильности результата</h2>
-    <figure class="shot"><img loading="lazy" src="../../shots/16-02-final-query.png" alt="Play UI показывает итоговый запрос и пять строк результата"><figcaption>Итоговый запрос и пять строк результата в Play UI</figcaption></figure>
-    <p>Правильность отчёта проверяется отдельно от успешного выполнения. В ответе пять строк. У каждой строки <code>qty &gt; 1</code>. Значение <code>line_total</code> равно <code>qty * price</code>. Суммы идут по убыванию. Равные суммы расположены по <code>order_id</code> и <code>line</code>.</p>
-
-    <details class="err"><summary>В ответ попали позиции с qty = 1<small>условие стало слишком широким</small></summary><p>Проверьте знак: <code>qty &gt;= 1</code> включает единицу, а для этой задачи требуется <code>qty &gt; 1</code>.</p></details>
-    <details class="err"><summary>Дешёвые позиции оказались сверху<small>по умолчанию сортировка идёт по возрастанию</small></summary><p>После <code>line_total</code> должно стоять <code>DESC</code>.</p></details>
-    <details class="err"><summary>Unknown expression identifier name<small>столбец называется title</small></summary><p>Проверьте структуру через <code>DESCRIBE shop.order_items</code>. Сообщение указывает, что столбца <code>name</code> нет.</p><figure class="shot"><img loading="lazy" src="../../shots/16-03-unknown-column.png" alt="Play UI показывает ошибку UNKNOWN_IDENTIFIER для столбца name"><figcaption>Ошибка из-за отсутствующего столбца name</figcaption></figure></details>
-
-    <h2 id="practice"><span class="sec">§5</span>Измените вопрос к данным</h2>
-    <p>Найдите три самые дорогие позиции, где куплено больше двух единиц. До запуска предскажите, какие части запроса изменятся и какие останутся прежними.</p>
-    <details class="more"><summary>Решение и проверка</summary>
-      <figure class="code"><figcaption><span>решение</span><span>новые WHERE и LIMIT</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+    <h2 id="practice"><span class="sec">§8</span>Исследование запроса</h2>
+    <h3>Опыт 1. Изменение условия</h3>
+    <p>Замените <code>qty &gt; 1</code> на <code>qty &gt; 2</code>. До запуска определите, какой этап изменит число строк. Проекция и правило вычисления стоимости останутся прежними.</p>
+    <details class="more"><summary>Запрос и ожидаемый результат</summary><figure class="code"><figcaption><span>опыт 1</span><span>более узкий отбор</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
        qty * price AS line_total
 FROM shop.order_items
 WHERE qty &gt; 2
 ORDER BY line_total DESC, order_id, line
-LIMIT 3;</code></pre></figure>
-      <p>Условие и граница ответа изменились. Поля, расчёт стоимости и порядок сохранились. На стенде первые три строки — позиции MacBook Air 13 со стоимостью 344 970.</p>
-    </details>
+LIMIT 5;</code></pre></figure><p>Условие пропускает только количество 3. На стенде число подходящих строк уменьшается со 112 до 57. Форма и порядок ответа сохраняются.</p></details>
 
-    <div class="cheat"><div><b>Выбрать и вычислить</b><code>SELECT a, b, qty * price AS total</code></div><div><b>Указать источник</b><code>FROM shop.order_items</code></div><div><b>Оставить строки</b><code>WHERE qty &gt; 1</code></div><div><b>Задать порядок</b><code>ORDER BY total DESC, id</code></div><div><b>Ограничить ответ</b><code>LIMIT 5</code></div></div>
-    <p>Запрос начинается с точного определения ответа. После этого каждая часть SQL получает одну проверяемую роль.</p>
-    <details class="more"><summary>Официальная справка ClickHouse</summary><ul><li><a href="https://clickhouse.com/docs/reference/statements/select">SELECT</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/where">WHERE</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/order-by">ORDER BY</a></li><li><a href="https://clickhouse.com/docs/reference/statements/select/limit">LIMIT</a></li></ul></details>
+    <h3>Опыт 2. Изменение показателя</h3>
+    <p>Замените <code>qty * price</code> на <code>price</code> и отсортируйте по цене единицы. Теперь запрос отвечает на другой вопрос: какие товары имеют самую высокую цену одной единицы.</p>
+    <p>Сравнение двух результатов показывает роль выражения. Стоимость позиции рассчитывается для всего количества. Цена описывает один экземпляр товара.</p>
+
+    <h3>Опыт 3. Удаление ORDER BY</h3>
+    <p>Выполните запрос с одним <code>LIMIT 5</code>. Полученные строки остаются записями таблицы, но утверждение «самые дорогие» теряет основание. Верните сортировку и сравните результаты.</p>
+
+    <h3>Задача для самостоятельной проверки</h3>
+    <p>Получите три самые дорогие позиции, где количество больше двух. В ответе должны остаться те же шесть столбцов. Запишите ожидаемое число строк, условие, полный порядок и границу до запуска.</p>
+    <details class="more"><summary>Решение</summary><figure class="code"><figcaption><span>решение</span><span>три позиции с qty больше двух</span></figcaption><pre><code>SELECT order_id, line, title, qty, price,
+       qty * price AS line_total
+FROM shop.order_items
+WHERE qty &gt; 2
+ORDER BY line_total DESC, order_id, line
+LIMIT 3;</code></pre></figure><p>На стенде первые три строки содержат MacBook Air 13 стоимостью 344 970 ₽. Четвёртая строка имеет ту же стоимость, но находится за границей <code>LIMIT 3</code>.</p></details>
+
+    <h2><span class="sec">§9</span>Термины и итоговая модель</h2>
+    <dl class="glossary-grid">
+      <div><dt>Проекция</dt><dd>Список столбцов и выражений результата после SELECT.</dd></div>
+      <div><dt>Выражение</dt><dd>Вычисление из значений строки, например qty * price.</dd></div>
+      <div><dt>Псевдоним</dt><dd>Имя результата выражения, заданное через AS.</dd></div>
+      <div><dt>Предикат</dt><dd>Условие, которое проверяется для строки в WHERE.</dd></div>
+      <div><dt>Полный порядок</dt><dd>Набор полей сортировки, определяющий положение и при равных значениях.</dd></div>
+      <div><dt>Top-N</dt><dd>Первые N строк после сортировки по выбранному показателю.</dd></div>
+    </dl>
+    <p>Запрос <code>SELECT</code> строит новый табличный результат. <code>FROM</code> задаёт источник, <code>WHERE</code> оставляет строки, проекция формирует столбцы, <code>ORDER BY</code> определяет последовательность, <code>LIMIT</code> ограничивает уже упорядоченный ответ.</p>
+    <p>Корректность запроса подтверждается данными: проверяется условие, пересчитывается выражение, сравнивается порядок и фиксируется граница. Такой разбор связывает синтаксис SQL с решением аналитической задачи.</p>
+    <details class="more"><summary>Официальная документация и границы главы</summary><ul><li><a href="https://clickhouse.com/docs/sql-reference/statements/select">SELECT</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/select/where">WHERE</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/select/order-by">ORDER BY</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/select/limit">LIMIT</a></li></ul><p>Интерактивный конвейер показывает логическое изменение результата. Физический план, первичный индекс, чтение гранул и PREWHERE рассматриваются в модуле о MergeTree.</p></details>
 
     <div class="pager"><a href="../15-insert/index.html">← 1.5 INSERT: строки и пачки</a><a href="../17-parametry/index.html">1.7 Запрос из программы →</a></div>
-    <div class="colophon"><span>Глава 1.6 · SELECT: как таблица становится ответом · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+    <div class="colophon"><span>Глава 1.6 · SELECT: как база данных отвечает на вопрос · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
   </main>
 </div></div>
 <script src="../../book.js"></script>
@@ -250,6 +385,34 @@ LIMIT 3;</code></pre></figure>
 
   root.querySelectorAll('[data-stage]').forEach(button => button.addEventListener('click', () => render(button.dataset.stage)));
   render('from');
+})();
+
+(() => {
+  const root = document.querySelector('#orderLab');
+  if (!root) return;
+  const rows = [
+    {id:'o-0020',title:'MacBook Air 13',total:344970},
+    {id:'o-0036',title:'MacBook Air 13',total:344970},
+    {id:'o-0052',title:'MacBook Air 13',total:344970},
+    {id:'o-0061',title:'MacBook Air 13',total:344970},
+    {id:'o-0009',title:'Acer Nitro V15',total:269970},
+    {id:'o-0008',title:'iPhone 15',total:239970}
+  ];
+  const unordered = [rows[5], rows[1], rows[4], rows[0], rows[3], rows[2]];
+  const copies = {
+    none:{rows:unordered,copy:'LIMIT берёт пять строк из текущего потока. Показатель стоимости не участвует, поэтому первая пятёрка не является рейтингом.'},
+    total:{rows:[rows[2],rows[0],rows[3],rows[1],rows[4],rows[5]],copy:'Стоимость убывает. Четыре равных значения могут менять взаимное положение, потому что дополнительного правила нет.'},
+    full:{rows,copy:'Стоимость убывает, затем сравнивается order_id. Полный порядок определяет положение строк с одинаковой суммой.'}
+  };
+  const money = value => new Intl.NumberFormat('ru-RU').format(value);
+  function render(mode) {
+    const state = copies[mode] || copies.none;
+    root.querySelectorAll('[data-order]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.order === mode)));
+    root.querySelector('#order-copy').textContent = state.copy;
+    root.querySelector('#order-rows').innerHTML = state.rows.map((row,index) => `<div class="order-lab__row${index === 5 ? ' is-out is-boundary' : ''}"><b>${index + 1}</b><span>${row.id} · ${row.title}</span><b>${money(row.total)} ₽</b></div>`).join('');
+  }
+  root.querySelectorAll('[data-order]').forEach(button => button.addEventListener('click', () => render(button.dataset.order)));
+  render('none');
 })();
 </script>
 </body>
