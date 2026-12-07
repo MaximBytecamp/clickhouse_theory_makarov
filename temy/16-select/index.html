@@ -29,7 +29,7 @@
     .query-lab__explain { align-self:start; }
     .query-lab__explain h4 { margin:0 0 8px; font:700 20px/1.3 var(--display); }
     .query-lab__explain p { margin:0 0 14px; }
-    .query-lab__change { padding:10px 12px; border-left:5px solid var(--leaf); background:var(--leaf-pale); font-size:14px; }
+    .query-lab__change { padding-top:10px; border-top:1px solid var(--rule); color:var(--ink-soft); font-size:14px; }
     .query-lab__table { min-width:0; overflow-x:auto; }
     .query-lab table { width:100%; border-collapse:collapse; font-size:12.5px; }
     .query-lab th,.query-lab td { padding:7px 8px; border-bottom:1px solid var(--rule); text-align:left; white-space:nowrap; }
@@ -127,7 +127,7 @@
         <div class="query-lab__explain">
           <h4 id="ql-title">FROM: взять строки таблицы</h4>
           <p id="ql-copy">Источник содержит 271 позицию заказов. Пока запрос ничего не исключил и не упорядочил.</p>
-          <div class="query-lab__change" id="ql-change">Меняется: появляется исходный набор строк.</div>
+          <div class="query-lab__change" id="ql-change">Исходный набор: 271 строка.</div>
         </div>
         <div class="query-lab__table">
           <table aria-label="Фрагмент результата на выбранной стадии">
@@ -214,11 +214,11 @@ LIMIT 3;</code></pre></figure>
   };
 
   const stages = {
-    from: { title:'FROM: взять строки таблицы', copy:'Источник содержит 271 позицию заказов. На этой стадии доступны все строки, порядок не задан.', change:'Меняется: появляется исходный набор строк.', value:'271', unit:'строка в источнике', rows:'source' },
-    where: { title:'WHERE: оставить подходящие строки', copy:'Условие qty > 1 пропускает позиции с количеством 2 и 3. На полном наборе остаётся 112 строк.', change:'Меняется: число строк — 271 → 112.', value:'112', unit:'строк прошло условие', rows:'filtered' },
-    select: { title:'SELECT: сформировать столбцы ответа', copy:'Пять полей берутся из таблицы. Шестой столбец line_total вычисляется для каждой строки как qty × price.', change:'Меняется: набор столбцов и появляется расчёт.', value:'6', unit:'столбцов в ответе', rows:'selected' },
-    order: { title:'ORDER BY: задать полный порядок', copy:'Стоимость убывает. При равной стоимости сравниваются order_id и line, поэтому результат воспроизводим.', change:'Меняется: порядок строк, но не их количество.', value:'112', unit:'строк упорядочено', rows:'sorted' },
-    limit: { title:'LIMIT: провести границу ответа', copy:'После сортировки первые пять строк остаются в ответе. Шестая уже не входит в результат.', change:'Меняется: размер ответа — 112 → 5.', value:'5', unit:'строк в готовом ответе', rows:'limited' }
+    from: { title:'FROM: взять строки таблицы', copy:'Источник содержит 271 позицию заказов. На этой стадии доступны все строки, порядок не задан.', change:'Исходный набор: 271 строка.', value:'271', unit:'строка в источнике', rows:'source' },
+    where: { title:'WHERE: оставить подходящие строки', copy:'Условие qty > 1 пропускает позиции с количеством 2 и 3. На полном наборе остаётся 112 строк.', change:'Число строк: 271 → 112.', value:'112', unit:'строк прошло условие', rows:'filtered' },
+    select: { title:'SELECT: сформировать столбцы ответа', copy:'Пять полей берутся из таблицы. Шестой столбец line_total вычисляется для каждой строки как qty × price.', change:'Столбцы: пять исходных и line_total.', value:'6', unit:'столбцов в ответе', rows:'selected' },
+    order: { title:'ORDER BY: задать полный порядок', copy:'Стоимость убывает. При равной стоимости сравниваются order_id и line, поэтому результат воспроизводим.', change:'Строки: 112. Порядок задан.', value:'112', unit:'строк упорядочено', rows:'sorted' },
+    limit: { title:'LIMIT: провести границу ответа', copy:'После сортировки первые пять строк остаются в ответе. Шестая уже не входит в результат.', change:'Строки ответа: 112 → 5.', value:'5', unit:'строк в готовом ответе', rows:'limited' }
   };
 
   const rows = root.querySelector('#ql-rows');
