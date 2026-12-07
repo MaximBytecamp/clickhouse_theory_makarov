@@ -4,246 +4,159 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C1A24">
-  <title>В.1 Что такое ClickHouse и для каких задач он нужен · Справочник по ClickHouse</title>
+  <title>В.1 Зачем системе ClickHouse · Справочник по ClickHouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,700&amp;family=Pixelify+Sans:wght@500;600;700&amp;family=Roboto+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
   <style>
-    .v01-flow { display:grid; grid-template-columns:1fr 28px 1fr 28px 1fr; align-items:stretch; gap:8px; margin:20px 0; }
-    .v01-node { border:1px solid var(--rule); background:var(--leaf-pale); padding:16px; min-width:0; }
-    .v01-node strong { display:block; margin-bottom:8px; }
-    .v01-arrow { align-self:center; text-align:center; color:var(--leaf); font-size:24px; }
-    .v01-table { overflow-x:auto; margin:18px 0; }
-    .v01-table table { width:100%; border-collapse:collapse; font-size:15px; }
-    .v01-table th,.v01-table td { padding:10px 12px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:top; }
-    .v01-table th { background:var(--leaf-pale); }
-    .v01-table caption { text-align:left; font-weight:600; margin-bottom:10px; }
-    .v01-source td { white-space:nowrap; }
-    .v01-note { border-left:3px solid var(--leaf); padding-left:18px; }
-    .v01-chapter figure { margin:24px 0; }
-    .v01-chapter figcaption { font-size:14px; color:var(--ink-soft); }
-    .v01-chapter nav ul { padding-left:22px; }
-    .v01-chapter h1 { overflow-wrap:normal; hyphens:none; }
-    .v01-chapter details { margin:16px 0; }
-    .v01-chapter summary { cursor:pointer; }
-    @media(max-width:640px) {
-      .v01-flow { grid-template-columns:minmax(0,1fr); }
-      .v01-arrow { transform:rotate(90deg); line-height:1; }
-      .v01-table th,.v01-table td { padding:8px; }
-      .v01-table table,.v01-table tbody,.v01-table caption { display:block; width:100%; }
-      .v01-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-      .v01-table tbody tr { display:block; border:1px solid var(--rule); margin-bottom:14px; }
-      .v01-table td { display:block; white-space:normal; font-size:15px; }
-      .v01-table td::before { display:block; content:attr(data-label); font-weight:600; color:var(--ink-soft); margin-bottom:5px; }
-      .v01-source td { display:grid; grid-template-columns:85px minmax(0,1fr); gap:10px; }
-      .v01-source td::before { margin-bottom:0; }
-      .v01-table tbody th { display:block; background:var(--leaf-pale); }
-      .v01-table td:last-child { border-bottom:0; }
-    }
+    .lecture-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:24px 0;border:2px solid var(--ink)}
+    .lecture-map>div{padding:14px;border-right:1px solid var(--ink)}.lecture-map>div:last-child{border-right:0}
+    .lecture-map b,.lecture-map span{display:block}.lecture-map b{margin-bottom:6px}.lecture-map span{font-size:14px;color:var(--ink-soft)}
+    .decision-lab{margin:26px 0 30px;border:3px solid var(--ink);background:var(--page);box-shadow:7px 7px 0 var(--ink)}
+    .decision-lab__head{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:3px solid var(--ink)}
+    .decision-lab__head button{appearance:none;border:0;background:transparent;padding:16px;text-align:left;font:700 15px/1.35 var(--body);color:var(--ink);cursor:pointer}
+    .decision-lab__head button+button{border-left:2px solid var(--ink)}.decision-lab__head button[aria-pressed="true"]{background:var(--ink);color:var(--page)}
+    .decision-lab__body{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:22px;padding:20px}
+    .decision-lab__question{font:700 clamp(21px,3vw,32px)/1.18 var(--display);margin:0 0 12px}
+    .decision-lab__facts{display:grid;gap:8px;margin:18px 0 0}.decision-lab__facts div{display:grid;grid-template-columns:110px 1fr;gap:10px;padding-top:8px;border-top:1px solid var(--rule)}
+    .decision-lab__facts dt{font-weight:700}.decision-lab__facts dd{margin:0}.decision-lab__data{min-width:0;overflow:auto}
+    .decision-lab table{width:100%;border-collapse:collapse;font-size:13px}.decision-lab th,.decision-lab td{padding:8px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
+    .decision-lab th{background:var(--leaf-pale)}.decision-lab tr[data-state="muted"]{color:var(--ink-soft);opacity:.48}
+    .decision-lab__result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.decision-lab__result div{padding:12px;background:var(--leaf-pale)}
+    .decision-lab__result small,.decision-lab__result strong{display:block}.decision-lab__result small{color:var(--ink-soft)}.decision-lab__result strong{margin-top:5px;font:700 20px/1.2 var(--mono)}
+    .concept-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.concept-pair>article{padding:17px;border:2px solid var(--ink);background:var(--page)}
+    .concept-pair h3{margin:0 0 9px}.concept-pair p:last-child{margin-bottom:0}
+    .storage-lab{margin:26px 0 30px;border:2px solid var(--ink);background:var(--page)}
+    .storage-lab__controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid var(--ink)}
+    .storage-lab__controls button{appearance:none;border:0;background:transparent;color:var(--ink);padding:14px;text-align:left;font:700 14px/1.35 var(--body);cursor:pointer}
+    .storage-lab__controls button+button{border-left:1px solid var(--ink)}.storage-lab__controls button[aria-pressed="true"]{background:var(--ink);color:var(--page)}
+    .storage-lab__intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;padding:18px;border-bottom:1px solid var(--rule)}
+    .storage-lab__intro h3,.storage-lab__intro p{margin:0}.storage-lab__intro p{margin-top:6px;color:var(--ink-soft)}
+    .storage-lab__metric{text-align:right;font-family:var(--mono)}.storage-lab__metric strong,.storage-lab__metric small{display:block}.storage-lab__metric strong{font-size:25px}.storage-lab__metric small{color:var(--ink-soft)}
+    .storage-lab__views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.storage-lab__view{min-width:0;padding:18px}.storage-lab__view+.storage-lab__view{border-left:1px solid var(--ink)}
+    .storage-lab__view h4{margin:0 0 12px}.row-grid{display:grid;gap:7px}.cell-row{display:grid;grid-template-columns:repeat(5,minmax(42px,1fr));gap:3px;padding:3px;background:var(--rule)}
+    .cell-row span,.cell-column span{min-width:0;padding:7px 4px;background:var(--page);font:500 10px/1.25 var(--mono);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .column-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.cell-column{display:grid;gap:3px;min-width:0;padding:3px;background:var(--rule)}
+    .cell-row span.is-read,.cell-column span.is-read{background:var(--leaf-pale);outline:2px solid var(--leaf);outline-offset:-2px;font-weight:700}.storage-lab__view p{margin:13px 0 0;color:var(--ink-soft);font-size:13px}
+    .mechanisms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0;border:2px solid var(--ink)}
+    .mechanisms article{padding:16px;border-right:1px solid var(--ink)}.mechanisms article:last-child{border-right:0}.mechanisms b{display:block;margin-bottom:7px}.mechanisms p{margin:0;color:var(--ink-soft);font-size:14px}
+    .data-flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr;align-items:stretch;margin:24px 0}.data-flow article{padding:15px;border:2px solid var(--ink);background:var(--page)}
+    .data-flow b,.data-flow span{display:block}.data-flow span{margin-top:7px;color:var(--ink-soft);font-size:13px}.data-flow>i{align-self:center;text-align:center;font-style:normal;font-size:24px}
+    .tradeoffs{width:100%;border-collapse:collapse;margin:20px 0}.tradeoffs th,.tradeoffs td{padding:11px 12px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}.tradeoffs th{background:var(--leaf-pale)}
+    .decision-table{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}.decision-table article{padding:16px;border:1px solid var(--rule);background:var(--page)}
+    .decision-table h3{margin:0 0 8px;font-size:18px}.decision-table p{margin:0}.bridge{margin:28px 0 0;padding-top:16px;border-top:1px solid var(--rule);font-weight:600}
+    .glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}.glossary-grid>div{padding:15px;border:1px solid var(--rule)}
+    .glossary-grid dt{font-weight:700}.glossary-grid dd{margin:6px 0 0;color:var(--ink-soft)}
+    @media(max-width:820px){.lecture-map,.mechanisms{grid-template-columns:1fr 1fr}.lecture-map>div:nth-child(2),.mechanisms article:nth-child(2){border-right:0}.lecture-map>div:nth-child(-n+2),.mechanisms article:nth-child(-n+2){border-bottom:1px solid var(--ink)}.mechanisms article:nth-child(3){grid-column:1/-1}.data-flow{grid-template-columns:1fr}.data-flow>i{transform:rotate(90deg);padding:2px}}
+    @media(max-width:700px){.decision-lab__body,.storage-lab__views{grid-template-columns:1fr}.storage-lab__view+.storage-lab__view{border-left:0;border-top:1px solid var(--ink)}.concept-pair,.decision-table,.glossary-grid{grid-template-columns:1fr}}
+    @media(max-width:520px){.lecture-map,.mechanisms{grid-template-columns:1fr}.lecture-map>div,.mechanisms article{border-right:0;border-bottom:1px solid var(--ink)}.lecture-map>div:last-child,.mechanisms article:last-child{border-bottom:0}.mechanisms article:nth-child(3){grid-column:auto}.decision-lab__head,.storage-lab__controls{grid-template-columns:1fr}.decision-lab__head button+button,.storage-lab__controls button+button{border-left:0;border-top:1px solid var(--ink)}.decision-lab__result{grid-template-columns:1fr}.decision-lab__facts div{grid-template-columns:1fr;gap:2px}.decision-lab__data{overflow:visible}.decision-lab table{table-layout:fixed;font-size:11px}.decision-lab th,.decision-lab td{padding:6px 4px;white-space:normal;overflow-wrap:anywhere}.decision-lab th:nth-child(2),.decision-lab td:nth-child(2){display:none}.storage-lab__intro{grid-template-columns:1fr}.storage-lab__metric{text-align:left}.cell-row{grid-template-columns:repeat(5,minmax(0,1fr))}.cell-row span,.cell-column span{font-size:8px;padding:6px 2px}}
   </style>
 </head>
 <body>
 <div class="book"><div class="book__body">
-  <div class="spine"><span>Введение · Назначение ClickHouse</span></div>
-  <main class="leaf v01-chapter">
-    <div class="running">
-      <p class="eyebrow"><a href="../../index.html">Справочник по ClickHouse</a> · Введение</p>
-      <p class="running__folio">Глава В.1</p>
-    </div>
-    <header class="chapter-head">
-      <span class="chapter-num">В.1</span>
-      <h1>Что такое ClickHouse и для каких задач он нужен</h1>
-      <p class="lead">Магазину нужно оформить заказ покупателя и подсчитать продажи за месяц. На этих двух задачах разберём назначение ClickHouse и требования к выбору базы данных.</p>
-    </header>
-    <dl class="passport">
-      <div><dt>Модуль</dt><dd>Введение · перед модулем 0</dd></div>
-      <div><dt>Подготовка</dt><dd>Знания баз данных не требуются</dd></div>
-      <div><dt>Практика</dt><dd>Расчёт по шести строкам · без установки программ</dd></div>
-    </dl>
-    <nav aria-label="В этой главе">
-      <h2>В этой главе</h2>
-      <ul>
-        <li><a href="#order">Оформление заказа и работа СУБД</a></li>
-        <li><a href="#report">От исходных записей к отчёту</a></li>
-        <li><a href="#workloads">Операционная и аналитическая нагрузки</a></li>
-        <li><a href="#fit">Какие задачи подходят ClickHouse</a></li>
-        <li><a href="#sql">Почему одного SQL недостаточно для выбора</a></li>
-        <li><a href="#errors">Ошибки</a> · <a href="#questions">Самопроверка</a> · <a href="#practice">Задача</a> · <a href="#cheatsheet">Шпаргалка</a></li>
-      </ul>
-    </nav>
+  <div class="spine"><span>Введение · Задача ClickHouse</span></div>
+  <main class="leaf">
+    <div class="running"><p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · введение</p><p class="running__folio">Глава В.1</p></div>
+    <header class="chapter-head"><span class="chapter-num">В.1</span><h1>Зачем системе<br>ClickHouse</h1><p class="lead">ClickHouse выбирают для быстрых аналитических ответов по накопленной истории. Разберём границу его применения на работе интернет-магазина.</p></header>
+    <dl class="passport"><div><dt>Продолжительность</dt><dd>одна лекция с двумя интерактивными моделями</dd></div><div><dt>Исходные знания</dt><dd>не требуются</dd></div><div><dt>Сквозной пример</dt><dd>оформление заказов и отчёт по продажам</dd></div><div><dt>Результат</dt><dd>вы можете обосновать, нужен ли проекту аналитический контур</dd></div></dl>
 
-    <section id="order">
-      <h2>1. Оформить один заказ</h2>
-      <p>Покупатель заказывает последнюю настольную лампу. Магазину нужно сохранить заказ и зарезервировать товар. Если одновременно появится второй покупатель, нельзя подтвердить обоим наличие одной лампы.</p>
-      <p>На бумаге для этого понадобились бы журнал заказов и ведомость остатков. Электронные записи тоже нужно хранить и согласованно изменять. <strong>База данных</strong> — организованный набор таких данных. <strong>Система управления базами данных, или СУБД,</strong> — программа для их хранения, чтения и изменения. Через неё приложения обращаются к базе и получают результаты операций. Такое обращение с указанием нужного действия называется <strong>запросом</strong>.</p>
-      <p>Проверим, какой результат требуется от оформления. Схема показывает требования магазина к операции. Конкретные команды и способ защиты от одновременной покупки зависят от выбранной СУБД.</p>
-      <figure aria-labelledby="order-caption">
-        <div class="v01-flow">
-          <div class="v01-node"><strong>Запрос покупателя</strong>Заказать 1 лампу.<br>Остаток: 1 шт.</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>Приложение → СУБД</strong>Проверить доступность, записать заказ и резерв согласованно.</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>Подтверждение</strong>Заказ сохранён.<br>Доступный остаток: 0 шт.</div>
-        </div>
-        <figcaption id="order-caption">Путь оформления заказа при успешном резервировании. Стрелки задают порядок действий.</figcaption>
-      </figure>
-      <p>Подтверждение справа допустимо, когда изменения сохранены согласованно. При отказе одной части операции нельзя оставить подтверждённый заказ без резерва. <strong>Транзакция</strong> — группа действий с данными, которая фиксируется целиком либо отменяется целиком. Для такого оформления нужны также гарантии при одновременных обращениях покупателей.</p>
-      <p>В этой схеме ClickHouse пока не выбран. <strong>ClickHouse — СУБД для анализа накопленных данных.</strong> Чтобы понять это назначение, изменим задачу магазина: вместо оформления покупки рассчитаем результат продаж.</p>
-    </section>
+    <p>Интернет-магазин работает с заказами каждую минуту. Покупатель оплачивает покупку, склад резервирует товар, служба доставки меняет адрес. Одновременно руководителю нужны продажи по городам, аналитику — конверсия, а инженеру — история ошибок оплаты.</p>
+    <p>Все эти задачи обращаются к данным, но делают с ними разную работу. Если не различить эту работу заранее, ClickHouse легко превратить либо в лишнюю систему, либо в неудачную замену базе, которая обслуживает приложение.</p>
+    <p>Поэтому установке и синтаксису SQL должна предшествовать постановка задачи. Сначала определим характер запроса, затем свяжем его с устройством хранения и после этого найдём место ClickHouse в общей системе.</p>
+    <div class="lecture-map" aria-label="Логика лекции"><div><b>1. Различить задачи</b><span>Одна операция и расчёт по истории</span></div><div><b>2. Понять нагрузку</b><span>OLTP и OLAP требуют разного поведения</span></div><div><b>3. Разобрать механизм</b><span>Столбцы, сжатие и обработка блоками</span></div><div><b>4. Принять решение</b><span>Польза, цена и проверяемые требования</span></div></div>
+    <nav class="contents"><b>В этой главе</b><ol><li><a href="#questions">Два вопроса к одним данным</a></li><li><a href="#workloads">Операционная и аналитическая нагрузка</a></li><li><a href="#columns">Почему аналитике подходит хранение по столбцам</a></li><li><a href="#mechanism">Что именно даёт ClickHouse</a></li><li><a href="#place">Место ClickHouse в системе</a></li><li><a href="#cost">Цена отдельного аналитического контура</a></li><li><a href="#decision">Как обосновать выбор</a></li><li><a href="#practice">Разбор ситуаций</a></li><li><a href="#summary">Термины и итог</a></li></ol></nav>
 
-    <section id="report">
-      <h2>2. Получить отчёт из отдельных записей</h2>
-      <p>В конце периода управляющему нужны суммы оплаченных заказов по городам. В бумажном журнале пришлось бы отметить подходящие записи, разложить их по городам и сложить суммы. Такое объединение нескольких значений в итог называется <strong>агрегацией</strong>.</p>
-      <p>Возьмём небольшой самостоятельный набор данных. Каждая строка описывает один заказ. Сумма указана в рублях за весь заказ. Статус показывает его состояние на момент составления отчёта.</p>
-      <div class="v01-table">
-        <table class="v01-source">
-          <caption>Исходные записи магазина</caption>
-          <thead><tr><th scope="col">Заказ</th><th scope="col">Дата</th><th scope="col">Город</th><th scope="col">Статус</th><th scope="col">Сумма, ₽</th></tr></thead>
-          <tbody>
-            <tr><td data-label="Заказ">101</td><td data-label="Дата">01.10.2026</td><td data-label="Город">Казань</td><td data-label="Статус">Оплачен</td><td data-label="Сумма, ₽">1 200</td></tr>
-            <tr><td data-label="Заказ">102</td><td data-label="Дата">01.10.2026</td><td data-label="Город">Пермь</td><td data-label="Статус">Оплачен</td><td data-label="Сумма, ₽">800</td></tr>
-            <tr><td data-label="Заказ">103</td><td data-label="Дата">02.10.2026</td><td data-label="Город">Казань</td><td data-label="Статус">Отменён</td><td data-label="Сумма, ₽">500</td></tr>
-            <tr><td data-label="Заказ">104</td><td data-label="Дата">02.10.2026</td><td data-label="Город">Казань</td><td data-label="Статус">Оплачен</td><td data-label="Сумма, ₽">700</td></tr>
-            <tr><td data-label="Заказ">105</td><td data-label="Дата">03.10.2026</td><td data-label="Город">Пермь</td><td data-label="Статус">Оплачен</td><td data-label="Сумма, ₽">300</td></tr>
-            <tr><td data-label="Заказ">106</td><td data-label="Дата">04.10.2026</td><td data-label="Город">Казань</td><td data-label="Статус">Оплачен</td><td data-label="Сумма, ₽">900</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Задание:</strong> посчитайте суммы оплаченных заказов с 1 по 3 октября включительно. Сначала выпишите номера подходящих заказов. Затем сложите суммы отдельно для Казани и Перми.</p>
-      <p>Для проверки проследим преобразование: сколько записей остаётся после отбора и сколько строк получается после объединения по городам.</p>
-      <figure aria-labelledby="report-caption">
-        <div class="v01-flow">
-          <div class="v01-node"><strong>6 исходных строк</strong>Заказы 101–106.<br>Проверить дату и статус каждой записи.</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>4 строки после отбора</strong>101, 102, 104, 105.<br>Разделить на группы по городу и сложить суммы.</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>2 итоговые строки</strong>Казань: 1 900 ₽.<br>Пермь: 1 100 ₽.</div>
-        </div>
-        <figcaption id="report-caption">Путь аналитического запроса: отбор записей → группировка и сложение → результат по городам.</figcaption>
-      </figure>
-      <p>Заказ 103 исключён из-за отмены, заказ 106 — из-за даты. Для Казани получаем 1 200 + 700 = 1 900 ₽. Для Перми: 800 + 300 = 1 100 ₽. Итог содержит две строки; исходные записи при таком чтении остаются без изменений.</p>
-      <p class="v01-note">Это сумма оплаченных заказов по заданным правилам. Дата здесь — дата заказа. Возвраты, частичные оплаты и дата поступления денег в примере отсутствуют. Для бухгалтерского отчёта понадобятся другие данные и согласованные правила расчёта.</p>
-      <p>Шесть строк можно обработать вручную. При накоплении истории тот же вопрос потребует чтения и обработки множества записей. Характер этой работы отличает отчёт от оформления отдельного заказа.</p>
+    <h2 id="questions"><span class="sec">§1</span>Два вопроса к одним данным</h2>
+    <p>Рассмотрим шесть заказов. Покупатель только что оплатил заказ 106, поэтому приложение должно найти именно эту запись, проверить прежний статус и сохранить новый. Если операция не завершилась, покупателю нельзя показывать успешную оплату.</p>
+    <p>Через несколько дней те же записи входят в отчёт. Теперь нужно выбрать оплаченные заказы с 1 по 3 октября и сложить суммы отдельно по городам. Отдельная строка интересует нас лишь как часть общего расчёта.</p>
+    <p>Модель сохраняет один набор заказов, но меняет поставленный вопрос. Переключите режим и проследите три признака: сколько строк участвует, изменяются ли исходные записи и что считается результатом работы.</p>
+    <section class="decision-lab scheme" id="decisionLab" aria-labelledby="decisionLabTitle">
+      <div class="decision-lab__head" role="group" aria-label="Выберите задачу"><button type="button" data-mode="operation" aria-pressed="true">Операция · подтвердить заказ 106</button><button type="button" data-mode="report" aria-pressed="false">Анализ · продажи 1–3 октября</button></div>
+      <div class="decision-lab__body"><div><p class="decision-lab__question" id="decisionLabTitle">Можно ли подтвердить оплату заказа 106?</p><p id="labExplanation">Нужно найти конкретный заказ, проверить допустимость изменения и сохранить новый статус. Ответ продолжает текущую покупку.</p><dl class="decision-lab__facts"><div><dt>Охват</dt><dd id="labVolume">один заказ</dd></div><div><dt>Работа</dt><dd id="labAction">чтение и изменение</dd></div><div><dt>Критерий</dt><dd id="labPriority">согласованное состояние</dd></div></dl></div><div class="decision-lab__data"><table><thead><tr><th>Заказ</th><th>Дата</th><th>Город</th><th>Статус</th><th>Сумма</th></tr></thead><tbody id="labRows"></tbody></table><div class="decision-lab__result" id="labResult" aria-live="polite"></div></div></div>
     </section>
+    <p>В режиме операции выделена одна строка. Результат — новое состояние заказа 106, которое должно быть согласовано с оплатой и резервом товара. В режиме анализа выделены четыре строки. Заказ 103 исключён из-за отмены, а заказ 106 — из-за даты. Исходные записи не меняются: из них получаются два новых итога, 1 900 ₽ для Казани и 1 100 ₽ для Перми.</p>
+    <p>Размер ответа сам по себе ничего не говорит об объёме работы. Отчёт вернул всего два числа, но для их расчёта системе пришлось проверить все строки выбранного периода. На реальном проекте таких строк могут быть миллионы или миллиарды.</p>
+    <p class="bridge">Различие уже видно на данных. Теперь дадим двум видам работы точные названия и разберём требования каждого.</p>
 
-    <section id="workloads">
-      <h2>3. OLTP и OLAP: характер работы с данными</h2>
-      <p>У кассира и сотрудника, составляющего месячный отчёт, разные действия с одним журналом. Кассир записывает текущую покупку. Сотрудник отчётности сопоставляет накопленные записи. В СУБД различают похожие виды <strong>нагрузки</strong> — набора операций и частоты их выполнения.</p>
-      <p><strong>OLTP</strong> расшифровывается как <i>Online Transaction Processing</i> — оперативная обработка транзакций. Это обслуживание текущих операций: создать заказ, изменить адрес доставки, зарезервировать остаток. Обычно одно обращение затрагивает небольшое число записей. Существенны согласованность изменений и ответ пользователю без длительного ожидания.</p>
-      <p><strong>OLAP</strong> — <i>Online Analytical Processing</i>, оперативная аналитическая обработка. Запрос исследует накопленные данные: отбирает записи, объединяет их в группы, рассчитывает показатели. В нашем отчёте таким показателем стала сумма по городу. Слово <i>online</i> в сокращениях не означает обязательную работу через интернет.</p>
-      <p>Сравним требования к результату. Число затронутых строк помогает описать нагрузку, но само по себе не определяет её тип.</p>
-      <div class="v01-table">
-        <table>
-          <caption>Два обращения к данным магазина</caption>
-          <thead><tr><th scope="col">Признак</th><th scope="col">Оформление: OLTP</th><th scope="col">Отчёт: OLAP</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Что делаем</th><td data-label="Оформление: OLTP">Записываем заказ, меняем доступный остаток.</td><td data-label="Отчёт: OLAP">Читаем историю за период, считаем суммы.</td></tr>
-            <tr><th scope="row">Какой ответ нужен</th><td data-label="Оформление: OLTP">Подтверждение конкретной операции.</td><td data-label="Отчёт: OLAP">Сводка по выбранным группам.</td></tr>
-            <tr><th scope="row">Что проверяем при выборе</th><td data-label="Оформление: OLTP">Согласованность связанных изменений при одновременных покупках.</td><td data-label="Отчёт: OLAP">Время и ресурсы расчёта на нужном объёме истории.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Граница относится к работе, которую выполняют. Аналитический запрос возможен и в операционной СУБД. Система с аналитическим назначением тоже принимает новые данные. Для выбора сопоставляют преобладающие операции с требованиями к ним.
-      </p>
-      <details class="simple">
-        <summary>Граница аналогии с журналом и ведомостью</summary>
-        <p><strong>Что есть что:</strong> запись покупки соответствует текущей операции; расчёт ведомости — аналитическому запросу; итог по отделу — результату агрегации.</p>
-        <p><strong>Ограничение:</strong> бумажный журнал не обеспечивает транзакций и защиты от одновременного изменения. Он объясняет различие задач. Гарантии электронной обработки проверяют отдельно: что произойдёт при сбое между записью заказа и резервированием товара?</p>
-      </details>
-      <p>ClickHouse ориентирован на OLAP. Перейдём от двух операций магазина к другим задачам с таким характером нагрузки.</p>
-    </section>
+    <h2 id="workloads"><span class="sec">§2</span>Операционная и аналитическая нагрузка</h2>
+    <p>Работа с текущим состоянием отдельных сущностей называется <strong>операционной обработкой данных</strong>, или <strong>OLTP</strong>. Заказ создаётся, получает оплату, меняет адрес и переходит к доставке. Каждая операция касается небольшого числа записей, но таких операций много, и они выполняются одновременно.</p>
+    <p>Расчёт показателей по накопленным фактам называется <strong>аналитической обработкой данных</strong>, или <strong>OLAP</strong>. Аналитический запрос читает историю, отбирает нужную часть, группирует записи и получает сумму, количество, среднее значение или изменение во времени.</p>
+    <div class="concept-pair"><article><h3>OLTP: сохранить факт</h3><p><strong>Вопрос:</strong> что сейчас происходит с заказом 106?</p><p><strong>Типичная работа:</strong> найти несколько строк, проверить ограничения, записать изменение и подтвердить его приложению.</p></article><article><h3>OLAP: объяснить историю</h3><p><strong>Вопрос:</strong> как распределились оплаченные заказы по городам?</p><p><strong>Типичная работа:</strong> прочитать много фактов, взять несколько признаков, сгруппировать их и вычислить итог.</p></article></div>
+    <p>Эти определения описывают характер нагрузки. Они не закрепляют за продуктом единственный вид работы. PostgreSQL может строить отчёты, а ClickHouse способен принимать записи почти в реальном времени. Граница появляется тогда, когда аналитическое чтение больших объёмов становится основной работой и требует отдельной оптимизации.</p>
+    <p>Одна система иногда справляется с обеими задачами. Небольшому магазину нет смысла добавлять новый сервер ради отчёта, который существующая база строит за две секунды и который не мешает покупателям. Разделение становится полезным, когда история растёт, отчёты конкурируют с операциями за ресурсы или пользователи ждут интерактивного анализа.</p>
+    <p class="bridge">Разные требования приводят к разному расположению данных на диске. Поэтому преимущество ClickHouse начнём разбирать с принципа колоночного хранения.</p>
 
-    <section id="fit">
-      <h2>4. Когда рассматривать ClickHouse</h2>
-      <p>Количество посещений магазина и количество посетителей, дошедших до покупки, получают из истории действий. <strong>Событие</strong> — запись о том, что произошло в определённый момент: открыта карточка товара, добавлен товар в корзину, завершена покупка. Такие записи дают материал для аналитики.</p>
-      <p>В таблице связаны исходные данные и вопрос к ним. Она помогает проверить назначение системы: есть ли накопленная история и нужен ли расчёт по множеству записей.</p>
-      <div class="v01-table">
-        <table>
-          <caption>Примеры аналитических задач</caption>
-          <thead><tr><th scope="col">Данные</th><th scope="col">Вопрос к данным</th><th scope="col">Что нужно рассчитать</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">События сайта</th><td data-label="Вопрос к данным">Какая доля посетителей оформила покупку?</td><td data-label="Что нужно рассчитать">Число посетителей и покупателей за один период.</td></tr>
-            <tr><th scope="row">Логи — записи о работе программ</th><td data-label="Вопрос к данным">В какие часы выросло число ошибок?</td><td data-label="Что нужно рассчитать">Число записей с ошибками по часам.</td></tr>
-            <tr><th scope="row">Действия в приложении</th><td data-label="Вопрос к данным">Возвращаются ли пользователи после первого запуска?</td><td data-label="Что нужно рассчитать">Число вернувшихся пользователей из выбранной группы. Это задача продуктовой аналитики — изучения использования продукта.</td></tr>
-            <tr><th scope="row">История заказов</th><td data-label="Вопрос к данным">Как менялись продажи по городам?</td><td data-label="Что нужно рассчитать">Суммы по городам и периодам на большом наборе записей.</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Для таких задач ClickHouse стоит включить в список кандидатов. Перед выбором проверяют реальные запросы и объём данных. Скорость зависит также от устройства таблиц, оборудования и числа одновременных запросов. В этой главе сравнения производительности нет.</p>
-      <h3>Когда нужен другой выбор или отдельная проверка</h3>
-      <p>Если приложение постоянно исправляет отдельные записи, связывает изменения нескольких таблиц и требует транзакционных гарантий, отправная точка — операционная СУБД. Примером остаётся продажа последней лампы двум покупателям одновременно. Нельзя переносить этот процесс в ClickHouse только потому, что в нём хранятся отчёты.</p>
-      <p>В ClickHouse есть средства изменения и удаления данных. Их наличие ещё не подтверждает пригодность для частых точечных правок. Для конкретной версии и способа изменения проверяют гарантии, задержку до видимого результата и влияние на остальную работу.</p>
-      <p>Небольшой отчёт по существующей базе тоже не требует автоматического добавления ClickHouse. Если текущая система выполняет его в допустимое время, отдельная СУБД добавит сопровождение и необходимость поддерживать данные актуальными. Требуемая задержка обновления отчёта — ещё одно условие выбора.</p>
-      <p>Для решения полезнее список требований, чем перечень поддерживаемых команд. Это особенно заметно при сравнении систем с одним языком запросов.</p>
+    <h2 id="columns"><span class="sec">§3</span>Почему аналитике подходит хранение по столбцам</h2>
+    <p>Таблица логически остаётся набором строк и столбцов при любом способе хранения. Различается физическое соседство значений. Строчная система размещает рядом поля одной записи. Колоночная система размещает рядом значения одного столбца из многих записей.</p>
+    <p>Для получения одного заказа удобна целая строка: идентификатор, дата, город, статус и сумма сразу оказываются рядом. Для отчёта обычно нужны не все поля таблицы. В нашем расчёте используются дата, город, статус и сумма, а остальные столбцы можно не читать.</p>
+    <p>Следующая модель упрощённо показывает расположение значений. Реальное файловое устройство в ней опущено. Выберите характер запроса. Обводка отмечает данные, которые нужны ответу; подписи под схемами объясняют, какое расположение поддерживает такую работу.</p>
+    <section class="storage-lab scheme" id="storageLab" aria-labelledby="storageTitle">
+      <div class="storage-lab__controls" role="group" aria-label="Характер запроса"><button type="button" data-storage="point" aria-pressed="true">Найти один заказ целиком</button><button type="button" data-storage="aggregate" aria-pressed="false">Посчитать суммы по городам</button></div>
+      <div class="storage-lab__intro"><div><h3 id="storageTitle">Один заказ целиком</h3><p id="storageCopy">Запросу нужны все пять полей заказа 106. В строчном расположении они образуют одну соседнюю запись.</p></div><div class="storage-lab__metric"><strong id="storageMetric">1 строка</strong><small id="storageUnit">нужна целиком</small></div></div>
+      <div class="storage-lab__views"><div class="storage-lab__view"><h4>Расположение по строкам</h4><div class="row-grid" id="rowGrid" aria-label="Данные, расположенные по строкам"></div><p id="rowNote">Пять нужных значений находятся рядом внутри одной записи.</p></div><div class="storage-lab__view"><h4>Расположение по столбцам</h4><div class="column-grid" id="columnGrid" aria-label="Данные, расположенные по столбцам"></div><p id="columnNote">Для полной записи приходится собрать значения из пяти отдельных столбцов.</p></div></div>
     </section>
+    <p>Для точечного запроса обе модели выделяют пять значений заказа 106, но расположение по строкам держит их вместе. Для отчёта выделяются четыре длинных столбца. Колоночная организация позволяет не поднимать ненужные поля и последовательно обрабатывать однотипные значения.</p>
+    <p>Одинаковые типы и повторяющиеся значения также хорошо сжимаются. Например, столбец статуса содержит ограниченный набор слов, а столбец даты часто повторяет одну дату для множества событий. Меньший объём чтения и сжатые данные уменьшают работу ввода-вывода.</p>
+    <p>Колоночное хранение не означает, что любой запрос автоматически станет быстрым. Скорость зависит от структуры таблицы, ключа сортировки, условий запроса, объёма чтения и ресурсов сервера. Эти механизмы будут разобраны отдельно в модуле о MergeTree.</p>
+    <p class="bridge">Хранение по столбцам создаёт основу, но не исчерпывает устройство аналитической СУБД. Посмотрим, какие свойства ClickHouse работают вместе.</p>
 
-    <section id="sql">
-      <h2>5. SQL и взаимозаменяемость систем</h2>
-      <p>Одинаковая форма бланка заказа ещё не означает одинаковых правил его обработки в двух организациях. С языком запросов похожая ситуация. <strong>SQL</strong> — <i>Structured Query Language</i>, язык структурированных запросов. Он позволяет описать, какие данные получить или изменить. ClickHouse поддерживает SQL, как и многие другие СУБД.</p>
-      <p>Вопрос «сложить суммы оплаченных заказов по городам» можно выразить на SQL. Но язык обращения сам по себе не задаёт все гарантии выполнения. Аналогия с бланком ограничена: SQL — исполняемый язык с точными правилами, причём его варианты у разных систем отличаются.</p>
-      <p>Проследим три отдельных уровня проверки. Первый — проверка <strong>синтаксиса</strong>, то есть правил записи запроса. Совпадение этих правил ещё не подтверждает два остальных уровня.</p>
-      <figure aria-labelledby="sql-caption">
-        <div class="v01-flow">
-          <div class="v01-node"><strong>Текст запроса</strong>Поддерживается ли нужная конструкция SQL?</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>Поведение</strong>Какие гарантии есть при сбое или одновременном изменении?</div>
-          <span class="v01-arrow" aria-hidden="true">→</span>
-          <div class="v01-node"><strong>Условия эксплуатации</strong>Подходят ли время ответа, расход ресурсов и сопровождение?</div>
-        </div>
-        <figcaption id="sql-caption">Последовательность проверки замены СУБД: синтаксис → гарантии → работа под нагрузкой.</figcaption>
-      </figure>
-      <p>Запрос может успешно выполниться на нескольких строках, а проверка на рабочем объёме выявит неприемлемое время ответа. Проверка синтаксиса также не заменяет проверку транзакций. Поэтому наличие SQL помогает обращаться к данным, но выбор СУБД требует описания всей задачи.</p>
-      <p class="v01-note">Мы получили первый критерий выбора: ClickHouse рассматривают, когда требуется аналитика по накопленной истории. Но одного этого критерия мало. В следующей главе сравним ClickHouse с PostgreSQL и MongoDB по четырём независимым вопросам: как представлены данные, как они хранятся, какие операции преобладают и какие гарантии нужны.</p>
-    </section>
+    <h2 id="mechanism"><span class="sec">§4</span>Что именно даёт ClickHouse</h2>
+    <p><strong>ClickHouse</strong> — открытая колоночная SQL-СУБД, предназначенная прежде всего для аналитических запросов. Она хранит таблицы, принимает данные, выполняет SQL и возвращает результат клиенту. Эти свойства отличают СУБД от отдельной библиотеки для расчётов.</p>
+    <p>Высокая скорость аналитики не сводится к одному приёму. Во время запроса несколько механизмов уменьшают объём работы и помогают процессору выполнять оставшуюся часть параллельно.</p>
+    <div class="mechanisms scheme" aria-label="Основные механизмы ClickHouse"><article><b>Читать нужные столбцы</b><p>Запрос суммы не обязан читать описание товара, адрес или другие поля широкой таблицы.</p></article><article><b>Отсекать ненужные диапазоны</b><p>Сортировка и разреженный индекс помогают пропускать части данных, которые не подходят условию.</p></article><article><b>Обрабатывать блоками</b><p>Фильтрация и агрегация выполняются над наборами значений и распределяются между ядрами процессора.</p></article></div>
+    <p>Представим отчёт о продажах за октябрь. Сначала ClickHouse определяет диапазоны, которые могут содержать октябрьские записи. Затем читает столбцы даты, города, статуса и суммы. Значения проходят фильтрацию и частичную агрегацию в нескольких потоках, после чего частичные суммы объединяются.</p>
+    <p>Сочетание механизмов подходит для интерактивной аналитики, витрин данных, наблюдаемости, журналов событий и телеметрии. Частые согласованные изменения одной строки относятся к операционной нагрузке и требуют других приоритетов.</p>
+    <p class="bridge">До сих пор мы рассматривали работу одного запроса. В реальной системе аналитические данные сначала должны появиться в ClickHouse, поэтому теперь расширим границу до всего пути данных.</p>
 
-    <section id="errors">
-      <h2>Частые ошибки</h2>
-      <details class="err"><summary>В отчёт попали все шесть заказов</summary><p>Проверьте оба условия: период и статус. Отмена исключает 103, дата исключает 106. Название отчёта не заменяет правила отбора.</p></details>
-      <details class="err"><summary>После подсчёта осталось четыре строки результата</summary><p>Четыре строки проходят отбор. Следующий шаг объединяет их по городам. В этом наборе два города, поэтому итоговых строк две.</p></details>
-      <details class="err"><summary>ClickHouse выбран для оформления заказов из-за поддержки SQL</summary><p>Выпишите связанные изменения и требования при одновременных покупках. Проверьте транзакционные гарантии выбранной системы. Успешный запрос на чтение этого не подтверждает.</p></details>
-      <details class="err"><summary>ClickHouse добавлен ради любого отчёта</summary><p>Сначала измерьте существующее решение на нужных данных. Сопоставьте результат с допустимым временем ответа. Учитывайте стоимость сопровождения отдельной системы.</p></details>
-    </section>
+    <h2 id="place"><span class="sec">§5</span>Место ClickHouse в системе</h2>
+    <p>Оплата заказа рождается в операционной части приложения. Сначала система должна надёжно сохранить её там, где ведётся текущее состояние покупки. Только после этого факт передаётся в аналитический контур.</p>
+    <p>На схеме показан типичный путь. Каждая стрелка обозначает отдельный этап с собственной задержкой. Между исходной записью и строкой отчёта существует процесс доставки и проверки данных.</p>
+    <div class="data-flow scheme" aria-label="Путь данных от приложения до отчёта"><article><b>Приложение</b><span>Покупатель оплачивает заказ 106</span></article><i aria-hidden="true">→</i><article><b>Операционная база</b><span>Хранит текущее согласованное состояние</span></article><i aria-hidden="true">→</i><article><b>ClickHouse</b><span>Накапливает факты для чтения и агрегаций</span></article><i aria-hidden="true">→</i><article><b>Отчёт</b><span>Показывает показатели за выбранный период</span></article></div>
+    <p>Операционная база остаётся источником истины о текущем заказе. ClickHouse получает копию факта для другого вида работы. Передача может идти пакетами, через очередь событий или инструмент синхронизации. Конкретный способ зависит от допустимой задержки и требований к надёжности.</p>
+    <p>Такое разделение защищает оформление покупок от тяжёлых отчётов. Аналитическое чтение большой истории получает отдельные ресурсы. Одновременно появляется новая ответственность: нужно знать, дошли ли все факты и не загрузились ли они дважды.</p>
+    <p>Иногда ClickHouse становится непосредственным хранилищем событий, логов или телеметрии. Для таких данных отдельная операционная база может отсутствовать. Модель подходит при преобладании добавления фактов и аналитического чтения. Постоянная правка отдельных сущностей требует другой организации данных.</p>
+    <p class="bridge">Отдельный аналитический контур снимает одну группу ограничений и создаёт другую. Решение будет честным только после разбора этой цены.</p>
 
-    <section id="questions">
-      <h2>Проверьте себя</h2>
-      <ol>
-        <li><p>Покупатель изменяет адрес одного заказа. К какому виду нагрузки относится операция?</p><details><summary>Ответ и объяснение</summary><p>К OLTP: обслуживается конкретная текущая операция с изменением записи. Нужно сохранить адрес согласованно с другими действиями над заказом.</p></details></li>
-        <li><p>Отчёт по миллиону заказов вернул десять строк. Достаточно ли этого, чтобы считать нагрузку небольшой?</p><details><summary>Ответ и объяснение</summary><p>Нет. Размер ответа не показывает объём обработки. Для десяти итогов могло потребоваться чтение и объединение множества исходных записей. Нужны измерения выполнения запроса.</p></details></li>
-        <li><p>В период включили 4 октября. Статус по-прежнему должен быть «Оплачен». Какие суммы изменятся?</p><details><summary>Ответ и объяснение</summary><p>Добавится заказ 106 на 900 ₽. Казань: 1 900 + 900 = 2 800 ₽. Пермь останется на 1 100 ₽. Заказ 103 по-прежнему исключён из-за отмены.</p></details></li>
-        <li><p>Одинаковый запрос выполнился в двух СУБД. Что ещё проверить перед заменой системы?</p><details><summary>Ответ и объяснение</summary><p>Гарантии при сбоях и одновременных изменениях, время ответа на нужном объёме и расход ресурсов. Для регулярно обновляемых отчётов нужна также проверка задержки появления новых данных.</p></details></li>
-      </ol>
-    </section>
+    <h2 id="cost"><span class="sec">§6</span>Цена отдельного аналитического контура</h2>
+    <p>Новый сервер не создаёт пользу сам по себе. Пользу даёт измеримый аналитический результат: отчёт перестал мешать приложению, время ожидания уменьшилось или стало возможно хранить более длинную историю. За этот результат проект платит дополнительной сложностью.</p>
+    <table class="tradeoffs"><thead><tr><th>Что появляется</th><th>Какой вопрос нужно решить</th></tr></thead><tbody><tr><td>Задержка данных</td><td>Через сколько секунд или минут после оплаты заказ обязан появиться в отчёте?</td></tr><tr><td>Повторная доставка</td><td>Как система распознает событие, которое загрузилось второй раз?</td></tr><tr><td>Пропуск</td><td>Как сравнить число и сумму заказов с источником и найти расхождение?</td></tr><tr><td>Изменение схемы</td><td>Что произойдёт, когда приложение добавит новое поле или изменит его тип?</td></tr><tr><td>Эксплуатация</td><td>Кто следит за диском, памятью, резервными копиями, доступом и обновлениями?</td></tr></tbody></table>
+    <p>Из этой цены следует ограничение: внедрение ClickHouse требует проверяемой задачи. Если существующая база выполняет отчёты в нужное время, нагрузка предсказуема, а история невелика, дополнительный контур может оказаться дороже полученного ускорения.</p>
+    <p>Не следует переносить в ClickHouse и критическую операцию только потому, что система быстро читает данные. Подтверждение оплаты требует правил изменения и согласованности текущего состояния. Аналитическая копия может отставать и потому не должна решать, можно ли завершить покупку.</p>
+    <p class="bridge">Теперь можно перейти от общего впечатления «данных много» к требованиям, которые допускают проверку на пилотном стенде.</p>
 
-    <section id="practice">
-      <h2>Самостоятельная задача</h2>
-      <p>По исходной таблице составьте отчёт за 2–3 октября включительно. Оставьте только оплаченные заказы. Для каждого города укажите число заказов и их сумму. Запишите номера использованных заказов и объясните, относится ли этот расчёт к OLTP или OLAP.</p>
-      <details><summary>Решение и критерии проверки</summary>
-        <p>Подходят заказы 104 и 105. Заказ 103 входит в период, но отменён. Заказы 101 и 102 раньше периода, 106 — позже.</p>
-        <div class="v01-table"><table><caption>Результат самостоятельного расчёта</caption><thead><tr><th scope="col">Город</th><th scope="col">Заказов</th><th scope="col">Сумма, ₽</th></tr></thead><tbody><tr><td data-label="Город">Казань</td><td data-label="Заказов">1</td><td data-label="Сумма, ₽">700</td></tr><tr><td data-label="Город">Пермь</td><td data-label="Заказов">1</td><td data-label="Сумма, ₽">300</td></tr></tbody></table></div>
-        <p>Это OLAP: рассчитываем сводные показатели по истории, сохраняя исходные записи. Для проверки решения нужны оба условия отбора, две итоговые строки и объяснение характера операции. Малый размер набора не меняет назначения запроса.</p>
-      </details>
-    </section>
+    <h2 id="decision"><span class="sec">§7</span>Как обосновать выбор ClickHouse</h2>
+    <p>Выбор начинается с одного рабочего вопроса. Для магазина это может быть отчёт «продажи по городам за 90 дней с обновлением не реже раза в минуту». Такая формулировка задаёт период, группировку и требование к свежести.</p>
+    <p>Затем фиксируются исходный объём и ожидаемый рост. Нужно знать не только число строк, но и ширину записи, частоту поступления данных, долю читаемой истории и число одновременных пользователей. После этого определяются критерии правильности и допустимая стоимость эксплуатации.</p>
+    <div class="decision-table"><article><h3>Есть основание для пилота</h3><p>Запросы читают большую историю, используют мало столбцов, агрегируют данные и уже нарушают измеримое требование по времени или нагрузке.</p></article><article><h3>Основания пока нет</h3><p>Отчёты малы и редки, существующая база справляется, а проект не определил допустимую задержку, способ сверки и владельца нового контура.</p></article><article><h3>Пилот должен измерять</h3><p>Время запроса, объём прочитанных данных, загрузку процессора и памяти, скорость поступления фактов и расхождение с источником.</p></article><article><h3>Пилот должен повторяться</h3><p>Одинаковые данные, запросы и настройки позволяют сравнить варианты и повторить результат после изменения схемы.</p></article></div>
+    <p>Результат пилота сравнивают с исходным требованием. Допустим, отчёт должен отвечать за секунду. Стабильное выполнение этого требования при ожидаемом объёме и параллельной работе создаёт техническое основание для решения.</p>
+    <p>Дальнейшие главы собирают этот путь на стенде курса. Сначала рассматриваются сервер и клиенты, затем таблицы и запросы. После них следуют физическое хранение, загрузка, качество и эксплуатация. Каждая тема добавляет часть ответа на вопрос, насколько система подходит конкретной аналитической работе.</p>
 
-    <section id="cheatsheet">
-      <h2>Краткая шпаргалка: перед выбором СУБД</h2>
-      <ul>
-        <li><strong>Описать действие:</strong> оформить отдельную операцию или рассчитать показатель по истории?</li>
-        <li><strong>Задать гарантии:</strong> какие изменения должны сохраняться вместе; что допустимо при сбое?</li>
-        <li><strong>Зафиксировать условия отчёта:</strong> период, статус, единицы, правило подсчёта и допустимая задержка данных.</li>
-        <li><strong>Проверить кандидата:</strong> нужные возможности, время ответа и ресурсы на характерной нагрузке.</li>
-      </ul>
-      <p>ClickHouse стоит рассматривать для аналитики по накопленным данным. Основание выбора — проверенные требования конкретной задачи.</p>
-    </section>
-    <details class="more">
-      <summary>Источники и границы примера</summary>
-      <ul>
-        <li><a href="https://clickhouse.com/docs/intro">Документация ClickHouse: назначение системы</a>.</li>
-        <li><a href="https://clickhouse.com/docs/faq/general/olap">Документация: OLAP и особенности нагрузки</a>.</li>
-        <li><a href="https://clickhouse.com/docs/concepts/features/operations/insert/transactions">Документация: поддержка транзакций и её ограничения</a>.</li>
-      </ul>
-      <p>Шесть заказов созданы для этой главы и не связаны с базами стенда. Расчёты проверены программно. Тестов производительности и утверждений о времени выполнения здесь нет.</p>
-    </details>
-    <footer class="chapter-footer"><a href="../../index.html">← К оглавлению справочника</a><a href="../v02-clickhouse-postgresql-mongodb/index.html">В.2 Сравнить устройство СУБД →</a><p>В.1 · Введение</p></footer>
+    <h2 id="practice"><span class="sec">§8</span>Разбор ситуаций</h2>
+    <p>Проверьте границу на трёх ситуациях. Сначала определите, что является результатом работы, сколько записей она затрагивает и меняет ли текущее состояние. После этого сравните своё решение с разбором.</p>
+    <ol><li><p><strong>Покупатель меняет адрес доставки одного заказа.</strong> Какой это характер работы и где должно храниться актуальное значение?</p><details><summary>Разбор</summary><p>Это операционная работа: изменяется текущее состояние конкретного заказа, а новое значение сразу используется доставкой. Источником истины должна оставаться операционная система.</p></details></li><li><p><strong>Дашборд каждую минуту считает ошибки оплаты по версиям приложения за 30 дней.</strong> Есть ли основание рассматривать ClickHouse?</p><details><summary>Разбор</summary><p>Да, характер нагрузки аналитический: запрос регулярно читает историю событий, группирует её и вычисляет показатели. Но окончательное решение требует измерить объём, время существующего запроса, свежесть и стоимость нового контура.</p></details></li><li><p><strong>Еженедельный отчёт по 20 000 заказов строится в PostgreSQL за две секунды и не влияет на приложение.</strong> Нужно ли переносить его ради самого факта использования ClickHouse?</p><details><summary>Разбор</summary><p>Нет. Нарушенного требования нет, поэтому новая система пока добавит передачу данных и эксплуатацию без доказанной пользы.</p></details></li></ol>
+
+    <h2 id="summary"><span class="sec">§9</span>Термины и итог</h2>
+    <dl class="glossary-grid"><div><dt>СУБД</dt><dd>Система, которая хранит данные, выполняет запросы и управляет доступом к ним. ClickHouse является СУБД.</dd></div><div><dt>OLTP</dt><dd>Операционная обработка небольшого числа записей с изменением текущего состояния. Пример: подтвердить оплату заказа 106.</dd></div><div><dt>OLAP</dt><dd>Аналитическая обработка накопленной истории. Пример: сложить оплаченные заказы по городам за период.</dd></div><div><dt>Колоночное хранение</dt><dd>Расположение значений одного столбца рядом. Оно позволяет аналитическому запросу читать только нужные признаки.</dd></div><div><dt>Агрегация</dt><dd>Получение общего показателя из множества строк: суммы, количества, среднего или другого итога.</dd></div><div><dt>Источник истины</dt><dd>Система, чьё состояние считается основным при расхождении копий. Для текущего заказа это операционная база.</dd></div><div><dt>Свежесть данных</dt><dd>Допустимая задержка между появлением факта в источнике и его доступностью для аналитического запроса.</dd></div><div><dt>Аналитический контур</dt><dd>Хранилище, доставка данных, проверки и инструменты, которые вместе обеспечивают аналитические ответы.</dd></div></dl>
+    <p>ClickHouse нужен там, где основной результат получается чтением и агрегацией большой истории. Колоночное хранение сокращает лишнее чтение, сжатие уменьшает объём данных, а блочная параллельная обработка ускоряет вычисления.</p>
+    <p>Эта производительность не отменяет архитектурного решения. Текущие операции обычно остаются в операционной системе, а ClickHouse получает факты для анализа. Вместе с быстрыми отчётами проект получает задержку, сверку, дедупликацию и эксплуатацию нового контура.</p>
+    <p class="bridge">Из назначения системы следует новый вопрос: чем устройство ClickHouse отличается от PostgreSQL и MongoDB. Сравнение моделей данных, хранения и гарантий продолжает эту линию.</p>
+    <details class="more"><summary>Источники и границы моделей</summary><ul><li><a href="https://clickhouse.com/clickhouse">ClickHouse: назначение и основные свойства системы</a></li><li><a href="https://clickhouse.com/resources/engineering/row-vs-column-database">ClickHouse: различие строчного и колоночного хранения</a></li><li><a href="https://clickhouse.com/resources/engineering/vectorized-query-execution">ClickHouse: обработка запросов блоками значений</a></li><li><a href="https://clickhouse.com/use-cases">ClickHouse: области применения</a></li></ul><p>Шесть заказов и схема ячеек созданы для объяснения. Они показывают характер доступа к данным, но не заявляют конкретную производительность и не заменяют измерения на реальном объёме.</p></details>
+    <footer class="chapter-footer"><a href="../../index.html">← К оглавлению</a><a href="../v02-clickhouse-postgresql-mongodb/index.html">В.2 Как различаются СУБД →</a><p>В.1 · Зачем системе ClickHouse</p></footer>
   </main>
 </div></div>
+<script>
+(() => {
+  const rows=[{id:101,date:'01.10',city:'Казань',status:'Оплачен',amount:1200},{id:102,date:'01.10',city:'Пермь',status:'Оплачен',amount:800},{id:103,date:'02.10',city:'Казань',status:'Отменён',amount:500},{id:104,date:'02.10',city:'Казань',status:'Оплачен',amount:700},{id:105,date:'03.10',city:'Пермь',status:'Оплачен',amount:300},{id:106,date:'04.10',city:'Казань',status:'Ожидает',amount:900}];
+  const byId=id=>document.getElementById(id);const money=value=>value.toLocaleString('ru-RU');
+  function renderDecision(mode){const operation=mode==='operation';document.querySelectorAll('#decisionLab [data-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));byId('decisionLabTitle').textContent=operation?'Можно ли подтвердить оплату заказа 106?':'Сколько принесли оплаченные заказы 1–3 октября?';byId('labExplanation').textContent=operation?'Нужно найти конкретный заказ, проверить допустимость изменения и сохранить новый статус. Ответ продолжает текущую покупку.':'Нужно прочитать историю, исключить отмену и заказ за пределами периода, затем сложить суммы отдельно по городам.';byId('labVolume').textContent=operation?'один заказ':'все записи периода';byId('labAction').textContent=operation?'чтение и изменение':'чтение и агрегация';byId('labPriority').textContent=operation?'согласованное состояние':'правильный расчёт';byId('labRows').innerHTML=rows.map(row=>{const active=operation?row.id===106:row.id!==103&&row.id!==106;return `<tr data-state="${active?'active':'muted'}"><td>${row.id}</td><td>${row.date}</td><td>${row.city}</td><td>${row.status}</td><td>${money(row.amount)} ₽</td></tr>`}).join('');byId('labResult').innerHTML=operation?'<div><small>Найдена запись</small><strong>заказ 106</strong></div><div><small>Новый статус</small><strong>оплачен</strong></div>':'<div><small>Казань · 101 + 104</small><strong>1 900 ₽</strong></div><div><small>Пермь · 102 + 105</small><strong>1 100 ₽</strong></div>'}
+  const headers=['id','дата','город','статус','сумма'];const values=rows.map(row=>[row.id,row.date,row.city,row.status,row.amount]);
+  const cellHtml=cell=>`<span class="${cell.read?'is-read':''}" title="${cell.label}">${cell.label}</span>`;
+  function renderGrid(target,layout,mode){if(layout==='row'){const rowGroups=[headers.map(label=>({label,read:false})),...values.map((row,rowIndex)=>row.map((label,columnIndex)=>({label,read:mode==='point'?rowIndex===5:columnIndex>0})))];target.innerHTML=rowGroups.map(group=>`<div class="cell-row">${group.map(cellHtml).join('')}</div>`).join('');return}target.innerHTML=headers.map((header,columnIndex)=>{const column=[{label:header,read:false},...values.map((row,rowIndex)=>({label:row[columnIndex],read:mode==='point'?rowIndex===5:columnIndex>0}))];return `<div class="cell-column">${column.map(cellHtml).join('')}</div>`}).join('')}
+  function renderStorage(mode){const point=mode==='point';document.querySelectorAll('#storageLab [data-storage]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.storage===mode)));byId('storageTitle').textContent=point?'Один заказ целиком':'Итог по городам за период';byId('storageCopy').textContent=point?'Запросу нужны все пять полей заказа 106. В строчном расположении они образуют одну соседнюю запись.':'Запрос просматривает множество записей, но использует четыре признака: дату, город, статус и сумму.';byId('storageMetric').textContent=point?'1 строка':'4 столбца';byId('storageUnit').textContent=point?'нужна целиком':'нужны для расчёта';byId('rowNote').textContent=point?'Пять нужных значений находятся рядом внутри одной записи.':'Нужные значения перемежаются с другими полями каждой записи.';byId('columnNote').textContent=point?'Для полной записи приходится собрать значения из пяти отдельных столбцов.':'Четыре нужных столбца можно читать последовательно, не затрагивая id.';renderGrid(byId('rowGrid'),'row',mode);renderGrid(byId('columnGrid'),'column',mode)}
+  document.querySelectorAll('#decisionLab [data-mode]').forEach(button=>button.addEventListener('click',()=>renderDecision(button.dataset.mode)));document.querySelectorAll('#storageLab [data-storage]').forEach(button=>button.addEventListener('click',()=>renderStorage(button.dataset.storage)));renderDecision('operation');renderStorage('point')
+})();
+</script>
 <script src="../../book.js"></script>
 </body>
 </html>
