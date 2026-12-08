@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C1A24">
-  <title>0.2 Клиенты: Play UI и clickhouse-client · Справочник по ClickHouse</title>
+  <title>0.2 От SQL до результата: Play UI и clickhouse-client · Справочник по ClickHouse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -32,9 +32,24 @@
     figure.code figcaption { flex-wrap:wrap; }
     figure.code figcaption span { min-width:0; overflow-wrap:anywhere; }
     figure.code .copy { margin:0; padding:5px 8px; border:1px solid currentColor; }
-    .client-reference { border-left:3px solid currentColor; padding-left:18px; }
+    .client-reference { border:1px solid currentColor; border-radius:12px; padding:18px; }
     .client-reference pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85em; }
     .client-reference code { overflow-wrap:anywhere; }
+    .request-lab { border:2px solid var(--ink); border-radius:14px; padding:18px; margin:22px 0; background:var(--paper,#fff); }
+    .request-lab__buttons { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0; }
+    .request-lab button { min-width:0; border:1px solid var(--ink); border-radius:8px; padding:10px 8px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+    .request-lab button[aria-pressed="true"] { background:var(--ink); color:var(--paper,#fff); }
+    .request-lab__stage { display:grid; grid-template-columns:1fr 90px 1fr; gap:10px; align-items:stretch; border-top:1px solid var(--line,#ccc); padding-top:16px; }
+    .request-lab__stage > div { border:1px solid var(--line,#ccc); border-radius:10px; padding:12px; min-width:0; }
+    .request-lab__stage .request-lab__wire { display:flex; align-items:center; justify-content:center; border:0; text-align:center; font-weight:700; }
+    .request-lab__stage b { display:block; margin-bottom:6px; }
+    .request-lab__conclusion { margin:14px 0 0; }
+    .term-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:18px 0; }
+    .term-card { border:1px solid var(--line,#ccc); border-radius:12px; padding:14px; min-width:0; }
+    .term-card h3 { margin:.1rem 0 .45rem; }
+    .term-card p { margin:.35rem 0; }
+    .term-card__demo { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:10px; font-family:'Roboto Mono',monospace; font-size:.82rem; }
+    .term-card__demo span { border:1px solid currentColor; border-radius:999px; padding:4px 8px; }
     @media(max-width:600px) {
       .client-flow { grid-template-columns:1fr; padding:10px; gap:8px; }
       .client-flow__arrow { display:flex; justify-content:center; gap:20px; }
@@ -42,6 +57,10 @@
       .client-flow__arrow span:first-child::after { content:'SQL ↓'; font-size:14px; }
       .client-flow__arrow span:last-child { font-size:0; }
       .client-flow__arrow span:last-child::after { content:'ответ ↑'; font-size:14px; }
+      .request-lab__buttons { grid-template-columns:1fr 1fr; }
+      .request-lab__stage { grid-template-columns:1fr; }
+      .request-lab__stage .request-lab__wire { min-height:38px; }
+      .term-grid { grid-template-columns:1fr; }
     }
   </style>
 </head>
@@ -58,8 +77,8 @@
 
         <header class="chapter-head">
           <span class="chapter-num">0.2</span>
-          <h1>Клиенты:<br>Play UI и clickhouse-client</h1>
-          <p class="lead">Сервер уже запущен. Теперь отправим ему один запрос из браузера и из терминала, проверим ответ и сохраним результат в файл.</p>
+          <h1>От SQL до результата:<br>Play UI и clickhouse-client</h1>
+          <p class="lead">Один и тот же сервер может принять SQL из браузера или терминала. Проследим полный обмен: где текст становится запросом, что сохраняется в сеансе, почему экран показывает не весь ответ и как доказать полноту выгруженного файла.</p>
         </header>
 
         <dl class="passport">
@@ -69,26 +88,34 @@
           <div><dt>Проверено</dt><dd>ClickHouse 26.8.36.3, пользователь student</dd></div>
         </dl>
 
+        <section class="gist" aria-label="Линия главы">
+          <p class="gist__head">Один запрос, четыре границы</p>
+          <p><b>Редактор хранит текст.</b> Нажатие Run или завершение ввода передаёт его клиенту. Клиент отправляет SQL серверу. Сервер возвращает данные либо ошибку. Только после этого клиент решает, как показать или сохранить ответ.</p>
+          <p>Эта последовательность объясняет все дальнейшие различия: кнопки Play UI, приглашение терминала, действие <code>USE</code>, надпись <code>1000+</code> и экспорт CSV.</p>
+        </section>
+
         <nav class="contents" aria-label="В этой главе">
           <b>В этой главе</b>
           <ol>
-            <li><a href="#s1">Кто выполняет запрос</a></li>
+            <li><a href="#s1">Между текстом и результатом</a></li>
             <li><a href="#s2">Первый ответ в Play UI</a></li>
             <li><a href="#s3">Тот же запрос в clickhouse-client</a></li>
-            <li><a href="#s4">Когда ввод превращается в запрос</a></li>
-            <li><a href="#s5">Результат, ошибка и статистика</a></li>
-            <li><a href="#s6">Почему контекст USE различается</a></li>
-            <li><a href="#s7">Ограничение числа строк на экране</a></li>
-            <li><a href="#s8">Экспорт без потери строк</a></li>
+            <li><a href="#s4">Граница отправки</a></li>
+            <li><a href="#s5">Как сервер отвечает</a></li>
+            <li><a href="#s6">Соединение и контекст сеанса</a></li>
+            <li><a href="#s7">Предпросмотр не равен полному ответу</a></li>
+            <li><a href="#s8">Полный ответ в файле</a></li>
             <li><a href="#s9">Как выбрать клиент</a></li>
             <li><a href="#s10">Частые ошибки</a></li>
             <li><a href="#s11">Самопроверка и самостоятельная задача</a></li>
             <li><a href="#s12">Шпаргалка</a></li>
+            <li><a href="#s13">Глоссарий</a></li>
           </ol>
         </nav>
 
-        <h2 id="s1"><span class="sec">§1</span>Кто выполняет запрос</h2>
-        <p>Нужно проверить, что запрос дошёл до работающего сервера и ответ вернулся обратно. <b>Клиент</b> — программа, через которую мы отправляем запрос и читаем ответ. <b>Запрос</b> — инструкция серверу на SQL, языке работы с данными. В этой главе достаточно одной инструкции: <code>SELECT 42;</code> просит вернуть число 42. Слово <code>SELECT</code> задаёт получение результата, а точка с запятой обозначает конец инструкции.</p>
+        <h2 id="s1"><span class="sec">§1</span>Между текстом и результатом</h2>
+        <p>В предыдущей главе ответ <code>SELECT 1</code> доказывал готовность сервера. Теперь важен сам путь запроса. <b>Клиент</b> — программа, которая передаёт SQL серверу и принимает ответ. Клиент не вычисляет результат вместо ClickHouse: он организует ввод, соединение и представление ответа.</p>
+        <p>Для первого опыта возьмём <code>SELECT 42;</code>. Слово <code>SELECT</code> просит получить значение, число 42 является выражением, а точка с запятой отмечает конец инструкции. Маленький ответ удобен тем, что в нём можно проверить каждую строку.</p>
         <p>Посмотрим на весь путь: где находится набранный текст, кто его выполняет и что возвращается при успехе или ошибке.</p>
         <figure class="pic client-mechanism">
           <div class="client-flow" role="img" aria-label="Play UI или clickhouse-client передаёт SQL серверу. Сервер возвращает результат либо ошибку тому же клиенту.">
@@ -98,15 +125,27 @@
           </div>
           <figcaption>Два способа отправки. Выполнение запроса остаётся на сервере.</figcaption>
         </figure>
-        <p>Пока текст находится только в редакторе, он ещё не передан серверу. После отправки клиент получает ответ и оформляет его по-своему: Play UI строит таблицу на странице, а clickhouse-client печатает её в терминале. Вид таблицы может различаться, хотя значение в ней одно.</p>
-        <details class="simple">
-          <summary>По-простому: заявка в копировальный центр</summary>
-          <p>Заявку можно отправить через сайт или передать сотруднику у стойки. Каналы разные, но работу выполняет тот же центр. В нашей схеме сайт и стойка соответствуют клиентам, текст заявки — SQL, центр — сервер, выданные листы — результат.</p>
-          <p><b>Граница аналогии:</b> в программе ответ может быть показан лишь частично. У выдачи готовых листов такого ограничения нет.</p>
-        </details>
+        <p>Схема отделяет канал от исполнителя. Стрелка вправо несёт SQL, стрелка влево — данные или сообщение об ошибке. Поэтому смена клиента может изменить удобство работы, но не исправляет неверный SQL.</p>
+        <section class="request-lab" aria-labelledby="request-lab-title">
+          <h3 id="request-lab-title">Где сейчас находится запрос</h3>
+          <p>Переключите этапы обмена. Следующий этап возможен только после завершения предыдущего.</p>
+          <div class="request-lab__buttons" role="group" aria-label="Этап запроса">
+            <button type="button" data-request-stage="draft" aria-pressed="true">1 · Набран</button>
+            <button type="button" data-request-stage="sent" aria-pressed="false">2 · Отправлен</button>
+            <button type="button" data-request-stage="executed" aria-pressed="false">3 · Выполнен</button>
+            <button type="button" data-request-stage="shown" aria-pressed="false">4 · Показан</button>
+          </div>
+          <div class="request-lab__stage" aria-live="polite">
+            <div><b id="request-client-title">Клиент: текст</b><span id="request-client-text">Редактор содержит SELECT 42. Сервер ещё ничего не получил.</span></div>
+            <div class="request-lab__wire" id="request-wire">нет обмена</div>
+            <div><b id="request-server-title">Сервер: ожидание</b><span id="request-server-text">Выполнения и результата пока нет.</span></div>
+          </div>
+          <p class="request-lab__conclusion" id="request-conclusion"><b>Вывод:</b> наличие текста в редакторе не доказывает запуск запроса.</p>
+        </section>
+        <p>На последнем этапе Play UI строит HTML-таблицу, а clickhouse-client печатает текстовую. Представление отличается, но серверное значение остаётся тем же. Проверим это сначала в браузере, затем в терминале.</p>
 
         <h2 id="s2"><span class="sec">§2</span>Первый ответ в Play UI</h2>
-        <p class="purpose"><b>Зачем этот шаг</b>Получить короткий ответ, в котором легко проверить каждое значение.</p>
+        <p>Браузерный путь начинается без отдельной установки клиента. Play UI уже встроен в сервер ClickHouse и доступен через его HTTP-порт.</p>
         <p><b>Play UI</b> — встроенный браузерный клиент ClickHouse. Откройте <a href="http://localhost:8123/play">http://localhost:8123/play</a>. Если в главе 0.1 вы меняли порт HTTP (протокола обмена данными браузера с сервером), используйте свой порт вместо 8123.</p>
         <p>Параметры подключения находятся в полях над редактором. Если поля скрыты, откройте их кнопкой с ключом справа сверху. В поле адреса должен быть адрес вашего сервера, в полях <code>user</code> и <code>password</code> — <code>student</code> и <code>student</code>. После ввода щёлкните вне панели, чтобы закрыть её.</p>
         <figure class="shot"><img src="assets/01-connection.png" alt="Реальный Play UI: открыта панель подключения, выделены адрес сервера, пользователь student и скрытое поле пароля" loading="lazy" width="2560" height="640"><figcaption>1 — адрес сервера, 2 — user, 3 — password. На кадрах используется отдельный проверочный сервер с портом 18482; у стандартного стенда порт 8123.</figcaption></figure>
@@ -114,10 +153,10 @@
         <figure class="code"><figcaption><span>SQL · Play UI</span><span>наш проверочный запрос</span></figcaption><pre>SELECT 42;</pre></figure>
         <figure class="shot"><img src="assets/02-first-query.png" alt="Play UI после SELECT 42: редактор, кнопка Run, строка статистики 1 rows in result и таблица с единственным значением 42" loading="lazy" width="2560" height="660"><figcaption>1 — текст запроса, 2 — отправка, 3 — статистика, 4 — результат.</figcaption></figure>
         <p>В таблице заголовок столбца тоже называется <code>42</code>: мы не задавали отдельное имя. Под заголовком находится одна строка со значением 42. Номер строки слева добавлен Play UI для навигации.</p>
-        <p class="check">в таблице одна строка со значением <code>42</code>, а над ней указано <code>1 rows in result</code>. Теперь сравним этот ответ с выводом в терминале.</p>
+        <p>Кадр подтверждает сразу три границы: запрос отправлен кнопкой Run, сервер вернул одну строку, клиент показал в ней 42. Надпись <code>1 rows in result</code> относится к числу строк результата. В терминале сравним серверное значение, независимо от оформления ответа.</p>
 
         <h2 id="s3"><span class="sec">§3</span>Тот же запрос в clickhouse-client</h2>
-        <p class="purpose"><b>Зачем этот шаг</b>Отделить результат запроса от способа его показа.</p>
+        <p>Браузер показал одну строку со значением 42. Теперь отправим тот же SQL другим каналом. Если сервер выполнит ту же инструкцию, значение сохранится, хотя оформление ответа изменится.</p>
         <p><b>clickhouse-client</b> — клиент для терминала. Откройте терминал в папке <code>clickhouse-practice</code>, где находится <code>compose.yaml</code>. Команда запуска уже встречалась в главе 0.1:</p>
         <figure class="code"><figcaption><span>Терминал ОС</span><span>запустить клиент в работающем контейнере</span></figcaption><pre>docker compose exec clickhouse clickhouse-client</pre></figure>
         <p>Здесь <code>docker compose exec</code> запускает программу в уже работающем сервисе, <code>clickhouse</code> — имя сервиса, а <code>clickhouse-client</code> — программа. Новый сервер эта команда не создаёт. Настройка стенда подставляет учётные данные <code>student</code>.</p>
@@ -130,12 +169,12 @@
 
 1 row in set. Elapsed: 0.002 sec.</pre></figure>
         <p>Таблица теперь текстовая, но содержит то же значение. <code>1 row in set</code> — одна строка результата. <code>Elapsed</code> — время выполнения, которое сообщает клиент; у вас оно будет другим. Это не сравнение скорости клиентов.</p>
-        <p class="check">вернулось <code>42</code> и снова появилось приглашение для следующего запроса.</p>
+        <p>Значение снова равно 42, а строка <code>1 row in set</code> подтверждает одну строку. Новое приглашение <code>course :)</code> показывает, что клиент закончил обработку ответа и готов принять следующую инструкцию.</p>
         <p>ОС — операционная система вашего компьютера. В этой главе понадобятся два места ввода:</p>
         <div class="table-scroll"><table><thead><tr><th>Где вводить</th><th>Что вводить</th></tr></thead><tbody><tr><td>Терминал ОС, до запуска клиента</td><td>Команды <code>docker compose …</code></td></tr><tr><td>Приглашение <code>course :)</code> внутри клиента</td><td>SQL-запросы</td></tr></tbody></table></div>
         <p>Чтобы вернуться в терминал ОС, введите <code>exit;</code> и нажмите <kbd>Enter</kbd>. Закрытие клиента оставляет сервер работающим. Теперь проверим, как отправлять SQL в несколько строк.</p>
 
-        <h2 id="s4"><span class="sec">§4</span>Когда ввод превращается в запрос</h2>
+        <h2 id="s4"><span class="sec">§4</span>Граница отправки</h2>
         <p>Перенос строки и отправка — разные действия. В Play UI <kbd>Enter</kbd> только переносит строку; отправляет кнопка <b>Run</b>. В интерактивном режиме без дополнительных флагов clickhouse-client короткий запрос отправляется по <kbd>Enter</kbd>, даже без <code>;</code>. Поэтому текст из книги не стоит вручную вводить туда построчно без подготовки.</p>
         <h3>Многострочный ввод в терминале</h3>
         <p>Выйдите из клиента и запустите его с <code>-m</code>. Этот флаг включает <b>многострочный режим</b>: переносы остаются частью ввода, а законченный запрос отправляется после <code>;</code> и <kbd>Enter</kbd>.</p>
@@ -143,7 +182,7 @@
         <p>Для опыта разделите наш запрос на две строки. После первой нажмите <kbd>Enter</kbd>, но не вставляйте сразу весь блок:</p>
         <figure class="code"><figcaption><span>Внутри clickhouse-client -m</span><span>один запрос в двух строках</span></figcaption><pre>SELECT
 42;</pre></figure>
-        <p class="check">После строки <code>SELECT</code> ответа ещё нет. После <code>42;</code> и <kbd>Enter</kbd> появляется одна таблица со значением 42. Перенос не создал второй запрос.</p>
+        <p>После строки <code>SELECT</code> сервер ещё не отвечает. Только <code>42;</code> и следующее нажатие <kbd>Enter</kbd> завершают ввод. В результате появляется одна таблица: перенос строки не создал второй запрос.</p>
         <p>Это правило относится к ручному вводу в проверенной версии клиента. Вставка готового многострочного блока обрабатывается терминалом отдельно; не используйте её для опыта о поведении одиночного нажатия <kbd>Enter</kbd>.</p>
         <h3>Несколько запросов в Play UI</h3>
         <p>Теперь в Play UI запишите две самостоятельные инструкции. Число 7 нужно лишь для того, чтобы отличить второй ответ от первого:</p>
@@ -153,22 +192,23 @@ SELECT 7;</pre></figure>
         <figure class="shot"><img src="assets/08-run-one.png" alt="Play UI после Run one с курсором во втором SELECT: единственная таблица содержит 7" loading="lazy" width="2560" height="680"><figcaption>Run one: результат только второй инструкции — 7.</figcaption></figure>
         <p>Затем нажмите <b>Run all</b>: клиент разделит текст по инструкциям и отправит их по очереди.</p>
         <figure class="shot"><img src="assets/03-run-all.png" alt="Play UI: Run one и Run all, после запуска всех запросов видны отдельные результаты SELECT 42 и SELECT 7" loading="lazy" width="2560" height="940"><figcaption>1 — выполнить запрос под курсором; 2 — выполнить все. После Run all каждому запросу соответствует отдельная таблица.</figcaption></figure>
-        <p class="check">После Run all видны две таблицы: сначала 42, затем 7. Не путайте две таблицы по одной строке с одной таблицей из двух строк.</p>
+        <p>После Run all видны две самостоятельные таблицы: сначала 42, затем 7. Каждая инструкция дала собственный результат из одной строки. Такое различие понадобится при чтении общей статистики над несколькими результатами.</p>
         <p>В интерактивном clickhouse-client этой версии строка <code>SELECT 42; SELECT 7;</code> тоже выполняется как две инструкции и печатает два ответа. Отправку нескольких инструкций организует клиент; это не один SQL-запрос, возвращающий две таблицы.</p>
         <details class="more"><summary>Горячие клавиши Play UI</summary><p>Вместо Run / Run one — <kbd>Ctrl</kbd> + <kbd>Enter</kbd>, на macOS — <kbd>Cmd</kbd> + <kbd>Enter</kbd>. Для Run all добавьте <kbd>Shift</kbd>. Подсказка с сочетанием находится рядом с кнопками на кадре.</p></details>
+        <p>Теперь граница отправки известна для обоих клиентов. Следующий вопрос возникает после отправки: как отличить данные результата от сообщения об отказе.</p>
 
-        <h2 id="s5"><span class="sec">§5</span>Результат, ошибка и статистика</h2>
+        <h2 id="s5"><span class="sec">§5</span>Как сервер отвечает</h2>
         <p>С отправкой разобрались. Теперь отправим неверный запрос и посмотрим, как отличается ошибка от успешного ответа без строк.</p>
         <p><code>missing_column</code> — выдуманное имя, для которого в этом запросе нет значения. Сервер не сможет его определить:</p>
         <figure class="code"><figcaption><span>SQL · в любом из двух клиентов</span><span>ожидаем ошибку</span></figcaption><pre>SELECT missing_column;</pre></figure>
         <figure class="shot"><img src="assets/04-error.png" alt="Play UI: вместо таблицы выведена ошибка Code 47, Unknown expression identifier missing_column, UNKNOWN_IDENTIFIER" loading="lazy" width="2560" height="840"><figcaption>Сообщение сервера под редактором. Code: 47 и UNKNOWN_IDENTIFIER помогают определить причину.</figcaption></figure>
         <p>В clickhouse-client та же причина находится в сообщении <code>Received exception from server</code>, за которым идут <code>Code: 47</code> и <code>UNKNOWN_IDENTIFIER</code>. Подключение состоялось: сервер получил SQL и сообщил причину отказа.</p>
-        <p class="check">После возврата к <code>SELECT 42;</code> ошибка исчезает и появляется таблица. Исправленный запрос нужно отправить заново.</p>
+        <p>Ошибка не изменяет текст в редакторе и не исправляет запрос автоматически. После возврата к <code>SELECT 42;</code> инструкцию нужно отправить заново. Тогда сообщение исчезнет и снова появится таблица.</p>
         <h3>Какие числа сравнивать</h3>
         <p>Вернитесь к кадру первого успешного запуска. Слева над таблицей Play UI пишет <code>rows in result</code> — число строк результата, справа — <code>Read … rows</code>, то есть сколько строк обработано при чтении. Это разные счётчики: при работе с таблицей сервер может прочитать много строк и вернуть мало. Подробные примеры будут в главе <a href="../11-server-baza-tablica/index.html">1.1</a>.</p>
         <p>Рядом видны секунды и <code>RAM</code> — показатель использования оперативной памяти запросом. В clickhouse-client итог расположен <em>после</em> таблицы: <code>rows in set</code>, <code>Elapsed</code>, а для запросов с чтением — сведения <code>Processed</code>. Строка <code>Query id</code> — идентификатор конкретного запуска; по нему можно искать запрос при диагностике. Эти показатели описывают выполнение запроса. На результат также влияет контекст подключения — проверим его отдельно.</p>
 
-        <h2 id="s6"><span class="sec">§6</span>Почему контекст USE различается</h2>
+        <h2 id="s6"><span class="sec">§6</span>Соединение и контекст сеанса</h2>
         <p>Кроме текста SQL, на запрос влияет <b>контекст</b> — например, выбранная по умолчанию база. Команда <code>USE shop;</code> выбирает базу <code>shop</code> для текущего сеанса — работы в рамках одного подключения. Функция <code>currentDatabase()</code> возвращает имя выбранной базы. Устройство баз и имён таблиц разберём в <a href="../11-server-baza-tablica/index.html">главе 1.1</a>; здесь проверим только, сохраняется ли выбор между отправками.</p>
         <p>В Play UI отправьте через Run all:</p>
         <figure class="code"><figcaption><span>SQL · Play UI</span><span>выбор базы и проверка следующей отправкой</span></figcaption><pre>USE shop;
@@ -176,19 +216,20 @@ SELECT currentDatabase();</pre></figure>
         <figure class="shot"><img src="assets/05-use-context.png" alt="Play UI: после Run all для USE shop и SELECT currentDatabase() результат второго запроса равен default" loading="lazy" width="2560" height="880"><figcaption>На чистом подключении второй запрос возвращает default: выбор shop из первого запроса не сохранился.</figcaption></figure>
         <p>Play UI отправляет инструкции отдельными HTTP-запросами без общего SQL-сеанса. Поэтому один <code>USE</code> не задаёт базу для последующих отправок, в том числе внутри Run all. Результат <code>default</code> относится к чистому подключению, как в нашем опыте; при другом заранее выбранном контексте имя может быть другим.</p>
         <p>В уже открытом clickhouse-client выполните эти же две инструкции последовательно. Там сохраняется соединение и контекст сеанса: второй ответ — <code>shop</code>. После выхода из клиента этот выбор не следует считать сохранённым для следующего запуска.</p>
-        <p class="check">В одном сеансе clickhouse-client проверка возвращает <code>shop</code>, а в Play UI после одного USE — исходную базу подключения. Поэтому в примерах книги имя <code>shop.products</code> указывает базу явно и не зависит от предыдущего USE.</p>
+        <p>Опыт показывает границу сеанса: clickhouse-client возвращает <code>shop</code>, пока соединение остаётся открытым. Play UI при следующей HTTP-отправке использует исходную базу подключения. Поэтому запись <code>shop.products</code> надёжнее: она указывает базу прямо в запросе.</p>
+        <p>Контекст определяет смысл запроса, но ещё не говорит, сколько строк клиент разместит на экране. Для этого нужен результат, размер которого известен заранее.</p>
 
-        <h2 id="s7"><span class="sec">§7</span>Ограничение числа строк на экране</h2>
-        <p class="purpose"><b>Зачем этот шаг</b>Не сделать вывод о данных по обрезанному представлению.</p>
+        <h2 id="s7"><span class="sec">§7</span>Предпросмотр не равен полному ответу</h2>
+        <p>До сих пор весь ответ помещался на экране. На большом результате клиенту приходится разделять данные и их представление. Проверим это на последовательности с заранее известными границами.</p>
         <p>Для опыта не нужна большая таблица. <code>numbers(1500)</code> создаёт при выполнении запроса 1500 строк: столбец <code>number</code> с числами от 0 до 1499. Это генератор строк, он ничего не записывает в базы. <code>FROM</code> указывает источник, из которого <code>SELECT</code> получает значения. Подробный синтаксис чтения оставим следующим главам.</p>
         <figure class="code"><figcaption><span>SQL · Play UI</span><span>точно известные 1500 строк</span></figcaption><pre>SELECT number FROM numbers(1500);</pre></figure>
         <figure class="shot"><img src="assets/06-display-limit.png" alt="Play UI для numbers(1500): над таблицей 1000+ rows in result и выделена кнопка скачивания" loading="lazy" width="2560" height="880"><figcaption>1 — признак ограничения просмотра, 2 — переход к скачиванию результата.</figcaption></figure>
         <p>В проверенной версии Play UI отображает первые 1000 строк и пишет <code>1000+ rows in result</code>. Плюс означает, что ответ показан частично; точное число остальных строк здесь не указано. По этой надписи нельзя узнать размер исходной таблицы или утверждать, что сервер вернул ровно 1000 строк.</p>
         <p>Здесь полный результат заранее известен по генератору: 1500 строк. На следующем шаге проверим их в файле. Для неизвестной таблицы одного просмотра недостаточно: размер результата зависит и от текста запроса.</p>
         <details class="more"><summary>В терминале тоже возможен сокращённый показ</summary><p>Не делайте обратный вывод «в терминале всегда видны все строки». У табличного формата семейства <code>Pretty</code> тоже есть ограничение: в стенде <code>output_format_pretty_max_rows</code> по умолчанию равно 1000. Эта настройка ограничивает число напечатанных строк. Для получения полного файла выберем формат, у которого нет такого ограничения печати.</p></details>
-        <p class="check">Вы видите <code>1000+</code>, но ещё не считаете опыт завершённым: нужно получить и проверить оставшиеся 500 строк вне предпросмотра.</p>
+        <p>Итак, надпись <code>1000+</code> доказывает ограничение предпросмотра, но не потерю данных. Для завершения опыта нужно получить файл и проверить в нём все 1500 записей, включая последние 500.</p>
 
-        <h2 id="s8"><span class="sec">§8</span>Экспорт без потери строк</h2>
+        <h2 id="s8"><span class="sec">§8</span>Полный ответ в файле</h2>
         <p><b>Экспорт результата</b> — сохранение строк ответа в файл. Файл содержит только ответ конкретного запроса. Для нашего опыта выберем <code>CSVWithNames</code>: значения записываются через запятую, а первая строка содержит названия столбцов.</p>
         <h3>Скачать через Play UI</h3>
         <p>Не меняя запрос с <code>numbers(1500)</code>, нажмите значок стрелки вниз справа от строки статистики. В поле <b>Format</b> выберите <b>CSVWithNames</b> и нажмите <b>Download</b>.</p>
@@ -206,7 +247,7 @@ SELECT currentDatabase();</pre></figure>
 …
 1498
 1499</pre></figure>
-        <p class="check">В каждом файле 1500 строк данных и один заголовок, первая запись — <code>0</code>, последняя — <code>1499</code>. В опыте с одним числом на запись это 1501 непустая строка текста. Пустая строка, которую редактор может показывать после завершающего перевода строки, не является записью данных.</p>
+        <p>Полнота подтверждается не одним размером файла. В каждом CSV должны быть 1500 строк данных и один заголовок. Первая запись равна <code>0</code>, последняя — <code>1499</code>. Для одностолбцового опыта это 1501 непустая строка текста. Завершающий перевод строки новой записью не является.</p>
         <p>Выбор CSV не отменяет сам SQL: если запрос ограничивает результат или завершается ошибкой, экспорт не восстановит отброшенные данные. Проверка показала: ограничение просмотра Play UI не обрезало экспорт. Осталось выбрать подходящий способ работы для своей задачи.</p>
 
         <h2 id="s9"><span class="sec">§9</span>Как выбрать клиент</h2>
@@ -248,13 +289,77 @@ SELECT currentDatabase();</pre></figure>
           <p><b>Внутри клиента:</b> закончить SQL — <code>;</code> и Enter; вернуться в ОС — <code>exit;</code> и Enter.</p>
           <p><b>Файл из ОС:</b> <code>docker compose exec -T clickhouse clickhouse-client -q "SQL" -f CSVWithNames &gt; новое-имя.csv</code>. Перед записью выберите несуществующее имя.</p>
         </div>
-        <p><b>Глава пройдена, если</b> вы получили одинаковый ответ в двух клиентах и нашли сообщение о неверном SQL. Полноту CSV вы можете подтвердить проверкой записей файла.</p>
+        <p>Итоговая проверка главы состоит из трёх доказательств: оба клиента возвращают 42, неверное имя приводит к Code 47, а CSV содержит все ожидаемые записи.</p>
 
-        <div class="pager"><a href="../01a-windows-wsl/index.html">← 0.1а Windows: Docker Desktop и WSL 2</a><a href="../11-server-baza-tablica/index.html">1.1 Сервер, база, таблица →</a></div>
-        <div class="colophon"><span>Глава 0.2 · Клиенты: Play UI и clickhouse-client · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+        <h2 id="s13"><span class="sec">§13</span>Глоссарий механизма</h2>
+        <p>Завершим главу картой выполненного обмена. Каждый термин ниже отвечает за отдельную границу между текстом SQL и проверенным файлом.</p>
+        <figure class="pic"><div class="term-grid glossary">
+          <article class="term-card gl"><h3>Клиент</h3><p>Программа для отправки SQL и получения ответа.</p><p><b>Пример:</b> Play UI или clickhouse-client.</p><div class="term-card__demo"><span>SQL</span>→<span>ClickHouse</span></div></article>
+          <article class="term-card gl"><h3>Запрос</h3><p>Законченная инструкция, которую сервер может разобрать и выполнить.</p><p><b>Пример:</b> <code>SELECT 42;</code>.</p><div class="term-card__demo"><span>SELECT 42;</span>→<span>42</span></div></article>
+          <article class="term-card gl"><h3>Сеанс</h3><p>Последовательность действий в рамках одного сохраняемого соединения.</p><p><b>Пример:</b> выбор <code>USE shop</code> внутри открытого clickhouse-client.</p><div class="term-card__demo"><span>USE shop</span>→<span>shop</span></div></article>
+          <article class="term-card gl"><h3>Контекст</h3><p>Настройки, которые влияют на смысл SQL помимо его текста.</p><p><b>Пример:</b> выбранная по умолчанию база.</p><div class="term-card__demo"><span>products</span>→<span>shop.products</span></div></article>
+          <article class="term-card gl"><h3>Предпросмотр</h3><p>Экранное представление ответа, которое может быть ограничено.</p><p><b>Пример:</b> <code>1000+</code> вместо показа всех 1500 строк.</p><div class="term-card__demo"><span>1500 строк</span>→<span>1000+</span></div></article>
+          <article class="term-card gl"><h3>Экспорт</h3><p>Сохранение результата конкретного запроса в выбранном формате.</p><p><b>Пример:</b> CSVWithNames с заголовком и 1500 записями.</p><div class="term-card__demo"><span>ответ</span>→<span>result.csv</span></div></article>
+        </div><figcaption>Шесть понятий на пути от текста SQL до файла результата</figcaption></figure>
+        <p>Карта замыкает линию главы: клиент отправляет запрос в определённом контексте, сервер выполняет его, предпросмотр показывает ответ, а экспорт позволяет проверить полный набор строк.</p>
+
+        <div class="pager"><a href="../01a-windows-wsl/index.html">← 0.1а Windows и WSL 2</a><a href="../11-server-baza-tablica/index.html">1.1 Сервер, база, таблица →</a></div>
+        <div class="colophon"><span>Глава 0.2 · От SQL до результата: Play UI и clickhouse-client · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
       </main>
     </div>
   </div>
+  <script>
+    (() => {
+      const stages = {
+        draft: {
+          clientTitle: 'Клиент: текст',
+          clientText: 'Редактор содержит SELECT 42. Сервер ещё ничего не получил.',
+          wire: 'нет обмена',
+          serverTitle: 'Сервер: ожидание',
+          serverText: 'Выполнения и результата пока нет.',
+          conclusion: '<b>Вывод:</b> наличие текста в редакторе не доказывает запуск запроса.'
+        },
+        sent: {
+          clientTitle: 'Клиент: отправка',
+          clientText: 'Run или завершение ввода передаёт SQL по соединению.',
+          wire: 'SQL →',
+          serverTitle: 'Сервер: получил SQL',
+          serverText: 'ClickHouse разбирает инструкцию и проверяет имена.',
+          conclusion: '<b>Вывод:</b> ошибка синтаксиса или имени уже доказывает, что запрос дошёл до сервера.'
+        },
+        executed: {
+          clientTitle: 'Клиент: ждёт ответ',
+          clientText: 'Способ отображения ещё не выбран.',
+          wire: '← блок данных',
+          serverTitle: 'Сервер: результат готов',
+          serverText: 'Получена одна строка со значением 42.',
+          conclusion: '<b>Вывод:</b> данные результата создаёт сервер, а не таблица в браузере.'
+        },
+        shown: {
+          clientTitle: 'Клиент: представление',
+          clientText: 'Play UI рисует таблицу; clickhouse-client печатает текст.',
+          wire: '42 принято',
+          serverTitle: 'Сервер: работа завершена',
+          serverText: 'Тот же ответ можно сохранить в другом формате.',
+          conclusion: '<b>Вывод:</b> одинаковые данные могут выглядеть по-разному и показываться не полностью.'
+        }
+      };
+      const buttons = document.querySelectorAll('[data-request-stage]');
+      const fields = {
+        clientTitle: document.querySelector('#request-client-title'),
+        clientText: document.querySelector('#request-client-text'),
+        wire: document.querySelector('#request-wire'),
+        serverTitle: document.querySelector('#request-server-title'),
+        serverText: document.querySelector('#request-server-text'),
+        conclusion: document.querySelector('#request-conclusion')
+      };
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const state = stages[button.dataset.requestStage];
+        Object.entries(fields).forEach(([key, element]) => { element.innerHTML = state[key]; });
+      }));
+    })();
+  </script>
   <script src="../../book.js"></script>
 </body>
 </html>
