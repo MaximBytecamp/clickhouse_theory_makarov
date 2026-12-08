@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C1A24">
-  <title>0.1а Windows: Docker Desktop и WSL 2 · Справочник по ClickHouse</title>
+  <title>0.1а Windows и WSL 2: путь до ClickHouse · Справочник по ClickHouse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -15,14 +15,23 @@
     .layers li + li::before {content:'↓ требуется следующему слою';display:block;font-size:.78rem;margin-bottom:.4rem;color:var(--muted,#666)}
     .layers b {display:block;margin-bottom:.25rem}
     .layers p {margin:0}
-    .decision {border-left:3px solid var(--accent,#5B3DA8);padding-left:1rem;margin:1.5rem 0}
-    .decision h3 {margin-top:0}
+    .decision {border:1px solid var(--line,#ccc);border-radius:12px;padding:1rem;margin:1.5rem 0;background:color-mix(in srgb,var(--paper,#fff) 94%,var(--accent,#5B3DA8))}
+    .decision h3 {margin:.1rem 0 .7rem}
     .diagnostic-layers li + li::before {content:'↓ при успехе — следующая проверка'}
     .route-options {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
     .route-options > div {border:2px solid var(--ink);padding:1rem;min-width:0}
     .route-options b,.route-options span {display:block}
+    .diagnostic-lab {border:2px solid var(--ink);border-radius:14px;padding:1rem;margin:1.25rem 0;background:var(--paper,#fff)}
+    .diagnostic-lab__controls {display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;margin:1rem 0}
+    .diagnostic-lab button {min-width:0;border:1px solid var(--ink);border-radius:8px;padding:.7rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+    .diagnostic-lab button[aria-pressed="true"] {background:var(--ink);color:var(--paper,#fff)}
+    .diagnostic-lab__result {display:grid;grid-template-columns:1fr 1fr;gap:.8rem;border-top:1px solid var(--line,#ccc);padding-top:1rem}
+    .diagnostic-lab__result div {min-width:0}
+    .diagnostic-lab__result b {display:block;margin-bottom:.3rem}
+    .diagnostic-lab__result p {margin:.25rem 0}
     @media(max-width:600px) {
-      .route-options {grid-template-columns:1fr}
+      .route-options,.diagnostic-lab__result {grid-template-columns:1fr}
+      .diagnostic-lab__controls {grid-template-columns:1fr 1fr}
       .prep-table,.prep-table tbody,.prep-table tr,.prep-table td {display:block;width:auto;min-width:0}
       .prep-table thead {display:none}
       .prep-table td::before {content:attr(data-label);display:block;font-weight:700;font-size:.8rem}
@@ -46,8 +55,8 @@
       </div>
       <header class="chapter-head">
         <span class="chapter-num">0.1а</span>
-        <h1>Windows: Docker Desktop<br>и WSL 2</h1>
-        <p class="lead">Команда запуска стенда не сработала на Windows. Определим, какой компонент ещё не готов, и подготовим среду для запуска ClickHouse.</p>
+        <h1>Windows и WSL 2:<br>путь до ClickHouse</h1>
+        <p class="lead">На Windows контейнер ClickHouse не запускается напрямую. Проследим весь путь команды — от PowerShell через WSL 2 и Docker Engine до ответа базы — и научимся находить слой, на котором этот путь прервался.</p>
       </header>
       <dl class="passport">
         <div><dt>Категория</dt><dd>Подготовка рабочего места</dd></div>
@@ -56,9 +65,9 @@
         <div><dt>Понадобится</dt><dd>интернет; разрешение администратора на установку WSL; возможна перезагрузка</dd></div>
       </dl>
       <section class="gist" aria-label="Маршрут главы">
-        <p class="gist__head">Выберите один маршрут</p>
-        <p><b>Основной — Docker Desktop с WSL 2.</b> Команды выполняем в PowerShell Windows. Отдельная Ubuntu не нужна.</p>
-        <p><b>Запасной — Docker Engine в Ubuntu WSL.</b> Это отдельная установка с Linux-командами и обслуживанием службы. Она подходит, если Desktop нельзя использовать, но сама WSL 2 работает; это не исправление неработающей виртуализации.</p>
+        <p class="gist__head">О чём эта глава</p>
+        <p><b>Основной маршрут — Docker Desktop с backend WSL 2.</b> Команды выполняются в PowerShell Windows. Пользовательская Ubuntu для этого не нужна.</p>
+        <p><b>Docker Engine внутри Ubuntu — другой маршрут.</b> У него свои контейнеры, тома и служба. К нему перейдём после основного объяснения и не будем использовать как случайный способ «починить Docker».</p>
         <ol class="route" aria-label="Шаги основного маршрута">
           <li><a href="#s1"><b>Слои</b><small>что запускаем</small></a></li>
           <li><a href="#s2"><b>Основание</b><small>Windows и WSL</small></a></li>
@@ -78,7 +87,7 @@
       </ol></nav>
 
       <h2 id="s1"><span class="sec">§1</span>Из чего состоит среда</h2>
-      <p class="purpose"><b>Зачем это знать</b>Ошибка подключения к Docker ещё не означает ошибку ClickHouse: запрос мог вообще не дойти до контейнера.</p>
+      <p>Когда PowerShell сообщает об ошибке Docker, неизвестно даже, дошла ли команда до ClickHouse. Между командой и сервером базы находится несколько самостоятельных слоёв. Пока мы не различаем их, любая диагностика превращается в перезапуски наугад.</p>
       <p><b>Контейнер</b> — изолированная среда процесса с его файлами и настройками. Образ ClickHouse в стенде рассчитан на Linux: ему нужно ядро Linux — часть операционной системы, которая управляет процессами, памятью и устройствами. Ядро Windows его не заменяет.</p>
       <p><b>WSL</b> (Windows Subsystem for Linux) — подсистема для работы с Linux в Windows. В режиме <b>WSL 2</b> настоящее ядро Linux работает в облегчённой виртуальной машине. <b>Аппаратная виртуализация</b> — возможности процессора для выполнения таких машин под управлением гипервизора, системного слоя виртуализации.</p>
       <p>Проследим зависимость от Windows до процесса базы. Стрелки ниже показывают зависимость: каждому следующему слою нужен предыдущий.</p>
@@ -93,7 +102,8 @@
         </ol>
         <figcaption>Основной маршрут с WSL 2 backend — так называется Linux-основа Docker Desktop. Другие варианты backend здесь не рассматриваем.</figcaption>
       </figure>
-      <p>Ubuntu в этой цепочке нет: Desktop использует собственную Linux-среду. Установка Ubuntu «на всякий случай» добавит ещё один дистрибутив — набор Linux-программ и файлов, — но не починит нижние слои.</p>
+      <p>В этой цепочке нет пользовательской Ubuntu: Desktop использует собственную Linux-среду. Установка Ubuntu «на всякий случай» добавит ещё один дистрибутив, но не восстановит виртуализацию, WSL или службу Desktop.</p>
+      <p>Актуальный Docker Desktop также умеет работать через Docker VMM и Hyper-V. Они не рассматриваются здесь: дальнейшие команды и выводы относятся к выбранному backend WSL 2. Смена backend меняет архитектуру среды и не является первым диагностическим действием.</p>
       <p>Отдельно от Engine работает <b>Docker CLI</b> — клиент командной строки <code>docker</code>. Он передаёт команды службе. <b>Compose</b> — плагин этого клиента: читает описание нескольких сервисов из файла проекта и отправляет Engine команды их запуска. Поэтому наличие команды <code>docker</code> ещё не доказывает, что служба доступна.</p>
       <details class="simple">
         <summary>По-простому: бланк заказа и работающая мастерская</summary>
@@ -102,7 +112,7 @@
       </details>
 
       <h2 id="s2"><span class="sec">§2</span>Подготовить Windows и WSL 2</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Проверить требования до установки Desktop и не менять настройки компьютера без установленной причины.</p>
+      <p>Теперь проверим основание снизу вверх. Это важно сделать до установки Desktop: неподдерживаемая Windows или выключенная виртуализация не исправляются повторной установкой приложения.</p>
       <h3>Версия Windows и разрешения</h3>
       <p>Откройте окно «Выполнить» сочетанием <kbd>Win</kbd> + <kbd>R</kbd>, введите <code>winver</code> и нажмите <kbd>Enter</kbd>. Запишите редакцию, версию и сборку Windows. Это действие в интерфейсе Windows, не команда Ubuntu.</p>
       <p>В <a href="https://docs.docker.com/desktop/setup/install/windows-install/">требованиях Docker Desktop</a> указаны 64-битная Windows и процессор с поддержкой виртуализации и SLAT (аппаратной трансляции памяти). Требуется не менее 8 ГБ оперативной памяти и WSL версии 2.1.5 или новее. Для Windows 11 указан минимум 23H2, сборка 22631; для Windows 10 — 22H2, сборка 19045. <b>Одного номера сборки недостаточно:</b> Docker ограничивает поддержку также сроком обслуживания Windows у Microsoft; старый минимум не гарантирует поддержку вашей редакции сегодня. Windows Server этим маршрутом не поддерживается.</p>
@@ -135,7 +145,7 @@
       <p class="check">Получилось, если поддерживаемая Windows разрешает виртуализацию, установка WSL завершилась, а её версия соответствует требованиям. Окончательную работоспособность Linux-основы проверим запуском Engine.</p>
 
       <h2 id="s3"><span class="sec">§3</span>Запустить Docker Desktop</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Получить доступную службу для запуска Linux-контейнеров.</p>
+      <p>Готовая WSL ещё не создаёт контейнеры. Эту работу выполняет Docker Engine, а Docker Desktop устанавливает службу, запускает её в Linux-среде и предоставляет Windows команду <code>docker</code>.</p>
       <ol class="steps">
         <li><b>Установите Docker Desktop по <a href="https://docs.docker.com/desktop/setup/install/windows-install/">инструкции Docker для Windows</a>.</b>Выберите установщик под архитектуру своего компьютера и backend WSL 2, если установщик предлагает выбор. Ознакомьтесь с условиями лицензии; не считайте любой вариант использования бесплатным.</li>
         <li><b>Запустите Docker Desktop.</b>Открытие PowerShell само по себе его не запускает. В настройках проверьте использование WSL 2: в документации параметр называется <b>Use WSL 2 based engine</b>. Если настройки интеграции WSL отсутствуют, проверьте, не выбран ли режим Windows containers: для образа ClickHouse нужен режим Linux containers.</li>
@@ -152,18 +162,22 @@ docker compose version</pre></figure>
       <p class="check">Получилось, если <code>docker version</code> получает раздел Server, а <code>docker compose version</code> сообщает версию Compose. Теперь выполните <a href="../01-stend/index.html#s5">запуск проекта из главы 0.1</a> в PowerShell Windows. Само получение проекта и загрузку данных здесь не повторяем.</p>
 
       <h2 id="s4"><span class="sec">§4</span>Дерево диагностики: на каком шаге остановились</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Каждая проверка ниже отделяет один подтверждённый факт от предположений. Идите сверху вниз и выбирайте ветку по своему результату.</p>
-      <p>Пройдём цепочку проверок. Из каждого узла есть два выхода: результат подтверждён — переход дальше; результат не получен — разбор соответствующей ветви ниже.</p>
-      <figure class="pic">
-        <ol class="layers diagnostic-layers" aria-label="Проверки готовности и выходы при ошибке">
-          <li><b>CLI найден?</b><p>Да → проверка службы. Нет → ветвь 1: установка и новое окно PowerShell.</p></li>
-          <li><b>Server отвечает?</b><p>Да → проверка проекта. Нет → ветвь 2: Desktop, WSL и адрес Engine.</p></li>
-          <li><b>Контейнер проекта работает?</b><p>Да → проверка SQL. Нет → ветвь 3: папка, запуск Compose и журнал.</p></li>
-          <li><b>SQL вернул результат?</b><p>Да → проверка данных по 0.1. Нет → ветвь 4: учётные данные, порт и журнал сервера.</p></li>
-        </ol>
-        <figcaption>Порядок проверок и ветви диагностики</figcaption>
-      </figure>
-      <p>Успех на одном узле разрешает следующую проверку. Он не заменяет её: ответ Server ещё не подтверждает наличие контейнера.</p>
+      <p>Установка завершена, но это ещё не доказывает готовность стенда. Проверять будем не программы «вообще», а четыре наблюдаемых границы. На каждой границе успешный ответ разрешает перейти дальше; ошибка указывает на слой, который ещё нельзя считать рабочим.</p>
+      <section class="diagnostic-lab" aria-labelledby="diag-title">
+        <h3 id="diag-title">Последний подтверждённый слой</h3>
+        <p>Выберите последнее утверждение, которое уже доказано результатом команды. Виджет покажет только следующий шаг.</p>
+        <div class="diagnostic-lab__controls" role="group" aria-label="Подтверждённый слой">
+          <button type="button" data-diag="none" aria-pressed="true">Ничего</button>
+          <button type="button" data-diag="client" aria-pressed="false">Есть Client</button>
+          <button type="button" data-diag="server" aria-pressed="false">Есть Server</button>
+          <button type="button" data-diag="container" aria-pressed="false">ClickHouse Up</button>
+        </div>
+        <div class="diagnostic-lab__result" aria-live="polite">
+          <div><b>Следующая проверка</b><p id="diag-command"><code>docker version</code> в новом PowerShell</p></div>
+          <div><b>Как читать результат</b><p id="diag-reading">Раздел Client докажет, что команда Docker доступна. Его отсутствие ничего не говорит о состоянии WSL или базы.</p></div>
+        </div>
+      </section>
+      <p>Обратите внимание на принцип: <code>Client</code> не доказывает наличие <code>Server</code>, работающий Engine не доказывает запуск контейнера, а состояние <code>Up</code> ещё не доказывает ответ SQL. Поэтому один зелёный индикатор нельзя превращать в вывод «всё работает».</p>
       <p>Все команды этого раздела — <b>в PowerShell Windows</b>. Начиная с проверки Compose, текущей папкой должна быть папка проекта <code>clickhouse-practice</code>, где находится его файл <code>compose.yaml</code>. Диагностика не сбрасывает данные и не перезапускает службы.</p>
       <section class="decision" aria-label="Ветвь CLI">
         <h3>1 · Команда docker не распознана</h3>
@@ -199,8 +213,8 @@ Get-ChildItem Env:DOCKER*</pre></figure>
       </section>
 
       <h2 id="s6"><span class="sec">§5</span>Когда нужен Docker Engine в Ubuntu</h2>
-      <p class="purpose"><b>Зачем этот раздел</b>Отделить другой способ установки от исправления основного маршрута.</p>
-      <p>Сравним, какая Linux-среда содержит Engine в каждом маршруте. Это объясняет, почему контейнеры одной установки могут отсутствовать в другой.</p>
+      <p>Основной маршрут завершён: PowerShell обращается к Engine Desktop, контейнер работает, сервер отвечает. Теперь можно точно отделить его от альтернативы, в которой Engine установлен внутрь пользовательской Ubuntu.</p>
+      <p>Сравним, какая Linux-среда содержит службу. Это объясняет, почему контейнеры одной установки могут отсутствовать в другой.</p>
       <figure class="pic">
         <p><b>Общее основание: Windows → WSL 2</b></p>
         <div class="route-options" aria-label="Альтернативные маршруты после WSL 2">
@@ -256,11 +270,42 @@ Get-ChildItem Env:DOCKER*</pre></figure>
         <li><a href="https://docs.docker.com/desktop/features/wsl/">Docker Desktop: WSL 2 backend, собственный дистрибутив и конфликты установок</a>.</li>
         <li><a href="https://learn.microsoft.com/en-us/windows/wsl/basic-commands">Microsoft: команды WSL и их параметры</a>.</li>
         <li><a href="https://docs.docker.com/engine/install/ubuntu/">Docker Engine: поддерживаемые версии Ubuntu и установка</a>.</li>
-      </ul><p>Сверено 18 ноября 2026 года. Требования, поддерживаемые версии и интерфейс могут меняться: перед установкой проверяйте актуальную документацию по ссылкам.</p></details>
+      </ul><p>Сверено 8 декабря 2026 года. Требования, поддерживаемые версии и интерфейс могут меняться: перед установкой проверяйте актуальную документацию по ссылкам.</p></details>
       <div class="pager"><a href="../01-stend/index.html">← 0.1 Стенд: Docker и базы</a><a href="../02-klienty/index.html">0.2 Клиенты →</a></div>
-      <div class="colophon"><span>Глава 0.1а · Windows: Docker Desktop и WSL 2 · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+      <div class="colophon"><span>Глава 0.1а · Windows и WSL 2: путь до ClickHouse · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
     </main>
   </div></div>
+  <script>
+    (() => {
+      const states = {
+        none: {
+          command: '<code>docker version</code> в новом PowerShell',
+          reading: 'Раздел Client докажет, что команда Docker доступна. Его отсутствие ничего не говорит о состоянии WSL или базы.'
+        },
+        client: {
+          command: '<code>docker version</code>: найти раздел Server',
+          reading: 'Server докажет связь CLI с Engine. Ошибка после Client означает: клиент найден, но служба не ответила.'
+        },
+        server: {
+          command: '<code>docker compose ps -a</code> в папке проекта',
+          reading: 'Строка course-clickhouse со статусом Up докажет запуск контейнера. Exited (0) у seed после загрузки является штатным.'
+        },
+        container: {
+          command: '<code>SELECT 1;</code> в Play UI',
+          reading: 'Одна строка со значением 1 докажет ответ ClickHouse. Наличие семи таблиц и данных затем проверяется отдельно по главе 0.1.'
+        }
+      };
+      const buttons = document.querySelectorAll('[data-diag]');
+      const command = document.querySelector('#diag-command');
+      const reading = document.querySelector('#diag-reading');
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const state = states[button.dataset.diag];
+        command.innerHTML = state.command;
+        reading.innerHTML = state.reading;
+      }));
+    })();
+  </script>
   <script src="../../book.js"></script>
 </body>
 </html>
