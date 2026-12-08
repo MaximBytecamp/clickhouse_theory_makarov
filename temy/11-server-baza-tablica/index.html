@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1C1A24">
-  <title>1.1 Сервер, база, таблица · Справочник по ClickHouse</title>
+  <title>1.1 Адрес данных: сервер, база и таблица · Справочник по ClickHouse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -20,9 +20,24 @@
     .catalog-map__items { display:grid; gap:6px; margin-top:12px; }
     .catalog-map__item { padding:7px 9px; background:rgba(255,255,255,.74); color:var(--ink); border:1px solid var(--ink-soft); font:500 13px var(--mono); }
     .catalog-map__arrow { align-self:center; text-align:center; font-weight:800; color:var(--leaf); font-size:24px; }
-    .catalog-map__note { grid-column:1 / -1; margin:0; padding:12px 15px; border-left:4px solid var(--leaf); background:var(--page); }
+    .catalog-map__note { grid-column:1 / -1; margin:0; padding:12px 15px; border:1px solid var(--ink-soft); background:var(--page); }
     .client-context { width:100%; font-size:.9rem; }
     .client-context td, .client-context th { overflow-wrap:anywhere; }
+    .catalog-lab { border:2px solid var(--ink); border-radius:14px; padding:18px; margin:24px 0; background:var(--page); }
+    .catalog-lab__buttons { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:16px 0; }
+    .catalog-lab button { min-width:0; border:1px solid var(--ink); border-radius:8px; padding:10px 7px; color:inherit; background:transparent; font:inherit; cursor:pointer; }
+    .catalog-lab button[aria-pressed="true"] { background:var(--ink); color:var(--page); }
+    .catalog-lab__view { display:grid; grid-template-columns:1.2fr 1fr; gap:12px; border-top:1px solid var(--ink-soft); padding-top:16px; }
+    .catalog-lab__view > div { min-width:0; border:1px solid var(--ink-soft); border-radius:10px; padding:13px; }
+    .catalog-lab__view b { display:block; margin-bottom:7px; }
+    .catalog-lab__path { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 0; font:500 13px var(--mono); }
+    .catalog-lab__path span { border:1px solid currentColor; border-radius:999px; padding:4px 8px; }
+    .term-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:18px 0; }
+    .term-card { border:1px solid var(--ink-soft); border-radius:12px; padding:14px; min-width:0; }
+    .term-card h3 { margin:.1rem 0 .45rem; }
+    .term-card p { margin:.35rem 0; }
+    .term-card__demo { display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:10px; font:500 12px var(--mono); }
+    .term-card__demo span { border:1px solid currentColor; border-radius:999px; padding:4px 8px; }
     @media (max-width:700px) {
       .catalog-map { grid-template-columns:1fr; gap:8px; }
       .catalog-map__arrow { transform:rotate(90deg); height:26px; }
@@ -34,6 +49,9 @@
       .client-context td:nth-child(2)::before { content:'clickhouse-client: '; font-weight:700; }
       .client-context td:nth-child(3)::before { content:'Play UI: '; font-weight:700; }
       .client-context td code { white-space:normal; }
+      .catalog-lab__buttons { grid-template-columns:1fr 1fr; }
+      .catalog-lab__buttons button:last-child { grid-column:1 / -1; }
+      .catalog-lab__view,.term-grid { grid-template-columns:1fr; }
     }
   </style>
 </head>
@@ -50,8 +68,8 @@
 
         <header class="chapter-head">
           <span class="chapter-num">1.1</span>
-          <h1>Сервер, база,<br>таблица</h1>
-          <p class="lead">В этой главе найдём каталог товаров на работающем сервере, прочитаем его структуру и получим несколько строк. Для этого нужны уже запущенный стенд и подключённый клиент.</p>
+          <h1>Адрес данных:<br>сервер, база и таблица</h1>
+          <p class="lead">Запрос работает только тогда, когда источник назван точно. Найдём каталог товаров на сервере, разберём адрес <code>shop.products</code>, отделим описание столбцов от строк и проверим результат на данных стенда.</p>
         </header>
 
         <dl class="passport">
@@ -61,36 +79,43 @@
           <div><dt>Понадобится</dt><dd>поднятый стенд, Play UI или clickhouse-client</dd></div>
         </dl>
 
+        <section class="gist" aria-label="Линия главы">
+          <p class="gist__head">От общего каталога к конкретным строкам</p>
+          <p><b>Сервер содержит базы, база объединяет таблицы, таблица задаёт столбцы и хранит строки.</b> Команды <code>SHOW</code> находят объекты, <code>DESCRIBE</code> показывает устройство таблицы, а <code>SELECT</code> читает значения.</p>
+          <p>Все запросы главы ведут к одному источнику — <code>shop.products</code>. Поэтому новые термины появляются в том порядке, в котором они нужны для поиска каталога.</p>
+        </section>
+
         <nav class="contents">
           <b>В этой главе</b>
           <ol>
-            <li><a href="#s1">Задача: каталог магазина</a></li>
-            <li><a href="#s2">Как связаны сервер, база и таблица</a></li>
-            <li><a href="#s3">Шаг 1. Найти базу</a></li>
-            <li><a href="#s4">Шаг 2. Найти таблицу</a></li>
-            <li><a href="#s5">Шаг 3. Прочитать устройство таблицы</a></li>
-            <li><a href="#s6">Шаг 4. Прочитать несколько строк</a></li>
-            <li><a href="#s7">Текущая база и команда USE</a></li>
-            <li><a href="#s8">Справка: сколько строк в таблице</a></li>
+            <li><a href="#s1">Каталог как источник данных</a></li>
+            <li><a href="#s2">Адрес внутри сервера</a></li>
+            <li><a href="#s3">Найти базу</a></li>
+            <li><a href="#s4">Найти таблицу</a></li>
+            <li><a href="#s5">Схема таблицы</a></li>
+            <li><a href="#s6">Строки таблицы</a></li>
+            <li><a href="#s7">Полное и короткое имя</a></li>
+            <li><a href="#s8">Количество строк</a></li>
             <li><a href="#s9">Частые ошибки</a></li>
             <li><a href="#s10">Проверьте себя</a></li>
             <li><a href="#s11">Самостоятельная задача</a></li>
             <li><a href="#s12">Шпаргалка</a></li>
-            <li><a href="#s13">Итог</a></li>
+            <li><a href="#s13">Глоссарий</a></li>
           </ol>
         </nav>
 
-        <h2 id="s1"><span class="sec">§1</span>Задача: открыть каталог магазина</h2>
-        <p>Вы уже подключились к стенду через Play UI или <code>clickhouse-client</code>. Теперь нужно выяснить: какие товары есть в каталоге и какие сведения о них хранятся. Не начинайте с догадки об имени столбца. Сначала пройдите путь от базы до строк:</p>
+        <h2 id="s1"><span class="sec">§1</span>Каталог как источник данных</h2>
+        <p>Подключение из модуля 0 привело нас к серверу. Но сервер хранит несколько предметных областей: магазин, события сайта и показания датчиков. Поэтому слово «товары» ещё не определяет источник для SQL.</p>
+        <p>Нужно установить три факта: на каком сервере выполняется запрос, в какой базе находится магазин и какая таблица содержит каталог. После этого можно проверить столбцы и прочитать строки. Получается такой маршрут:</p>
         <ol class="steps">
           <li>посмотреть базы на подключённом сервере;</li>
           <li>посмотреть таблицы базы <code>shop</code>;</li>
           <li>прочитать описание таблицы <code>shop.products</code>;</li>
           <li>получить несколько строк товаров.</li>
         </ol>
-        <p>Команды этого маршрута только читают сведения и строки. Сначала разберём, как связаны объекты, которые предстоит найти.</p>
+        <p>Все команды маршрута выполняют операции чтения. Сначала разберём устройство адреса, чтобы результаты <code>SHOW</code> воспринимались как части одной системы.</p>
 
-        <h2 id="s2"><span class="sec">§2</span>Сервер, база, таблица и столбец</h2>
+        <h2 id="s2"><span class="sec">§2</span>Адрес внутри сервера</h2>
         <p><span class="term">Сервер ClickHouse</span> — работающая программа, которая принимает запросы, управляет хранением данных и выполняет операции с ними. На нашем стенде она запущена в контейнере <code>course-clickhouse</code>. Контейнер — среда запуска этой программы.</p>
         <p><span class="term">База данных</span> — именованная группа таблиц на одном сервере. В базе <code>shop</code> собраны таблицы магазина. <span class="term">Таблица</span> — набор строк с одинаковыми столбцами. В <code>products</code> каждая строка описывает один товар. <b>Столбец</b> задаёт одно свойство для всех товаров: название, цену или идентификатор. На пересечении строки и столбца находится значение свойства конкретного товара.</p>
 
@@ -101,7 +126,7 @@
           <p><b>Граница аналогии:</b> она объясняет выбор по именам. База — логическая группа таблиц. Из этой аналогии нельзя вывести устройство каталогов на диске, вложенность баз или физический порядок строк.</p>
         </details>
 
-        <p class="purpose"><b>Что проверяем на схеме</b>Где находится таблица каталога, из каких частей состоит её имя и что будет внутри неё.</p>
+        <p>На схеме проследим вложенность от процесса ClickHouse до значения цены конкретного товара. Стрелки показывают выбор объекта внутри предыдущего уровня.</p>
         <div class="scheme catalog-map" role="img" aria-label="На сервере ClickHouse есть база shop, в ней таблица products, у таблицы есть столбцы и строки">
           <div class="catalog-map__box catalog-map__box--server">
             <span class="catalog-map__label">сервер</span>
@@ -133,34 +158,49 @@
           </div>
           <p class="catalog-map__note">Стрелки ведут от содержащего объекта к выбранному объекту внутри него. На схеме показана часть баз, таблиц и столбцов.</p>
         </div>
-        <p>Стрелка от сервера ведёт к базе <code>shop</code>, следующая — к её таблице <code>products</code>. При подключении к другому серверу таблицы с таким именем может не быть. <b>Полное имя</b> <code>shop.products</code> называет базу и таблицу в пределах подключённого сервера: до точки — база, после — таблица.</p>
-        <p>У каждого столбца есть имя и <b>тип</b> — правило допустимых значений. Например, цена <code>price</code> хранится как целое неотрицательное число. Чтобы найти эту структуру на сервере, начнём со списка баз.</p>
+        <p>Первая стрелка ведёт к базе <code>shop</code>, вторая — к таблице <code>products</code>. <b>Полное имя</b> <code>shop.products</code> записывает обе части адреса: до точки стоит база, после точки — таблица. Сам сервер определяется подключением клиента.</p>
+        <p>У каждого столбца есть имя и <b>тип</b> — правило допустимых значений. Например, <code>price UInt32</code> означает целую неотрицательную цену. Каждый уровень каталога подтверждается отдельным ответом сервера, поэтому пройдём путь последовательно.</p>
+        <section class="catalog-lab" aria-labelledby="catalog-lab-title">
+          <h3 id="catalog-lab-title">Навигатор каталога</h3>
+          <p>Выберите уровень. Виджет покажет уже известную часть адреса и команду, которая открывает следующий уровень.</p>
+          <div class="catalog-lab__buttons" role="group" aria-label="Уровень каталога">
+            <button type="button" data-catalog-level="server" aria-pressed="true">Сервер</button>
+            <button type="button" data-catalog-level="database" aria-pressed="false">База</button>
+            <button type="button" data-catalog-level="table" aria-pressed="false">Таблица</button>
+            <button type="button" data-catalog-level="schema" aria-pressed="false">Столбцы</button>
+            <button type="button" data-catalog-level="rows" aria-pressed="false">Строки</button>
+          </div>
+          <div class="catalog-lab__view" aria-live="polite">
+            <div><b id="catalog-object">Подключённый сервер ClickHouse</b><p id="catalog-fact">На стенде доступны восемь баз.</p><div class="catalog-lab__path" id="catalog-path"><span>course-clickhouse</span></div></div>
+            <div><b>Следующая команда</b><p><code id="catalog-command">SHOW DATABASES;</code></p><p id="catalog-result">Ищем базу shop среди восьми имён.</p></div>
+          </div>
+        </section>
+        <p>Навигатор не заменяет запросы: он показывает логику их последовательности. Начальная точка уже известна из подключения. Теперь сервер должен перечислить базы, доступные пользователю <code>student</code>.</p>
 
-        <h2 id="s3"><span class="sec">§3</span>Шаг 1. Найти базу</h2>
-        <p>В <code>clickhouse-client</code> точка с запятой завершает команду и отправляет её на выполнение. В Play UI запрос выполняется кнопкой <b>Run</b>.</p>
-        <p><b>Назначение команды.</b> <code>SHOW DATABASES</code> просит сервер перечислить доступные базы. Так мы проверяем, что база магазина называется <code>shop</code>.</p>
+        <h2 id="s3"><span class="sec">§3</span>Найти базу</h2>
+        <p>Первый уровень каталога — список баз. Команда <code>SHOW DATABASES</code> просит подключённый сервер вернуть имена баз, доступных текущему пользователю.</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>список баз</span></figcaption>
 <pre>SHOW DATABASES;</pre></figure>
-        <p>В Play UI также можно выполнить запрос сочетанием <kbd>Ctrl</kbd> + <kbd>Enter</kbd> в Windows и Linux; на macOS — <kbd>⌘</kbd> + <kbd>Enter</kbd>. При проверке стенда версии <code>26.8.36.3</code> получен список баз <code>INFORMATION_SCHEMA</code>, <code>default</code>, <code>information_schema</code>, <code>iot</code>, <code>sandbox</code>, <code>shop</code>, <code>system</code> и <code>web</code>.</p>
+        <p>В clickhouse-client точка с запятой завершает команду. В Play UI её отправляет Run. На стенде 26.8.36.3 сервер вернул восемь имён.</p>
         <figure class="shot"><img loading="lazy" src="assets/01-databases.png" alt="Результат команды SHOW DATABASES в Play UI"><figcaption>Список баз, который вернул сервер</figcaption></figure>
-        <p>В ответе есть <code>shop</code> — теперь можно запросить её таблицы. Базы <code>INFORMATION_SCHEMA</code>, <code>information_schema</code> и <code>system</code> служебные: они предоставляют сведения о сервере и данных. Содержимое <code>sandbox</code> меняется во время практики; эта база может уже содержать таблицы.</p>
+        <p>На кадре <code>shop</code> находится рядом с <code>iot</code> и <code>web</code>. Значит, сервер содержит несколько предметных областей. <code>system</code> и две формы <code>information_schema</code> предоставляют служебные сведения. Для нашего маршрута важен один факт: база магазина называется <code>shop</code>. Следующий уровень — таблицы этой базы.</p>
 
-        <h2 id="s4"><span class="sec">§4</span>Шаг 2. Найти таблицу</h2>
-        <p><b>Назначение команды.</b> <code>SHOW TABLES FROM shop</code> перечисляет таблицы в базе <code>shop</code>. Слово <code>FROM</code> здесь указывает, в какой базе искать.</p>
+        <h2 id="s4"><span class="sec">§4</span>Найти таблицу</h2>
+        <p>Имя базы установлено, но каталог товаров всё ещё не найден. Команда <code>SHOW TABLES FROM shop</code> перечисляет таблицы внутри <code>shop</code>. Слово <code>FROM</code> указывает область поиска.</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>таблицы магазина</span></figcaption>
 <pre>SHOW TABLES FROM shop;</pre></figure>
         <figure class="shot"><img loading="lazy" src="assets/02-tables.png" alt="Результат команды SHOW TABLES FROM shop с таблицами магазина"><figcaption>Таблицы базы <code>shop</code></figcaption></figure>
-        <p>Сервер вернёт пять имён: <code>customers</code>, <code>order_items</code>, <code>orders</code>, <code>products</code> и <code>stock</code>. Для каталога выбираем <code>products</code>. Следующий шаг — узнать столбцы этой таблицы.</p>
+        <p>Сервер вернул пять имён: <code>customers</code>, <code>order_items</code>, <code>orders</code>, <code>products</code> и <code>stock</code>. Они разделяют покупателей, заказы, позиции, товары и остатки. Каталогу соответствует <code>products</code>, поэтому полный адрес источника теперь известен: <code>shop.products</code>. Осталось выяснить его структуру.</p>
 
-        <h2 id="s5"><span class="sec">§5</span>Шаг 3. Прочитать устройство таблицы</h2>
-        <p><b>Назначение команды.</b> <code>DESCRIBE TABLE</code> показывает структуру таблицы: по одной строке на столбец, с его именем и типом. Строки такого ответа описывают структуру; значения товаров прочитаем отдельным запросом.</p>
+        <h2 id="s5"><span class="sec">§5</span>Схема таблицы</h2>
+        <p>Имя таблицы ещё не сообщает, какие свойства товара в ней записаны. <b>Схема таблицы</b> — набор столбцов, их типов и дополнительных правил. Команда <code>DESCRIBE TABLE</code> возвращает эту схему по одной строке на столбец.</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>столбцы таблицы товаров</span></figcaption>
 <pre>DESCRIBE TABLE shop.products;</pre></figure>
         <figure class="shot"><img loading="lazy" src="assets/03-describe.png" alt="Результат DESCRIBE TABLE shop.products со столбцами и их типами"><figcaption>Столбцы и типы таблицы <code>shop.products</code></figcaption></figure>
-        <p>В ответе десять строк: каждая соответствует одному столбцу исходной таблицы. В колонке <code>name</code> записано имя, в <code>type</code> — тип. Например, пара <code>title String</code> означает текстовое название, <code>price UInt32</code> — целую неотрицательную цену. Другие колонки описывают дополнительные свойства структуры; для чтения достаточно первых двух.</p>
+        <p>В ответе десять строк, потому что у таблицы десять столбцов. Колонка <code>name</code> содержит имя столбца, <code>type</code> — его тип. Пара <code>title String</code> задаёт текстовое название. Пара <code>price UInt32</code> задаёт целую неотрицательную цену. Остальные колонки результата описывают дополнительные правила схемы.</p>
         <p>Для первой проверки каталога достаточно трёх столбцов: идентификатора товара <code>product_id</code>, названия <code>title</code> и цены <code>price</code>. Их и прочитаем в следующем запросе.</p>
 
-        <h2 id="s6"><span class="sec">§6</span>Шаг 4. Прочитать несколько строк</h2>
+        <h2 id="s6"><span class="sec">§6</span>Строки таблицы</h2>
         <p><b>Выборка</b> — результат чтения выбранных данных. Получим три свойства для нескольких товаров. Сначала разберём части запроса. <code>SELECT</code> задаёт, что вернуть; после него идёт список нужных столбцов. <code>FROM</code> указывает таблицу-источник. <code>LIMIT</code> ограничивает число строк в результате.</p>
         <p>Имена столбцов разделяем запятыми: <code>product_id, title, price</code>. После <code>FROM</code> пишем полное имя, после <code>LIMIT</code> — максимальное число строк ответа.</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>пять строк каталога</span></figcaption>
@@ -168,15 +208,16 @@
 FROM shop.products
 LIMIT 5;</pre></figure>
         <figure class="shot"><img loading="lazy" src="assets/04-read.png" alt="Результат SELECT из трёх столбцов таблицы shop.products с пятью строками"><figcaption>Небольшая выборка из таблицы товаров</figcaption></figure>
-        <p>На кадре стенд вернул товары <code>p-001</code> «Ноутбук Lenovo IdeaPad 3» за <code>42990</code>, <code>p-002</code> «Ноутбук ASUS VivoBook 15» за <code>51490</code> и другие строки. Другой запуск может вернуть другие товары или расположить их иначе.</p>
-        <p><code>LIMIT 5</code> ограничивает только число строк <em>результата</em>. Он не задаёт число прочитанных байтов, время выполнения или число строк, которые серверу придётся просмотреть. В этом запросе порядок не задан, поэтому фиксированный набор и порядок пяти строк не гарантируются. Здесь достаточно проверить три столбца и пять строк результата.</p>
+        <p>На кадре первая строка содержит <code>p-001</code>, «Ноутбук Lenovo IdeaPad 3» и цену <code>42990</code>. Вторая строка относится к ASUS VivoBook с ценой <code>51490</code>. Значения находятся на пересечении товара-строки и свойства-столбца. Порядок без <code>ORDER BY</code> SQL не гарантирует, поэтому вывод читаем как пример пяти строк.</p>
+        <p><code>LIMIT 5</code> ограничивает число строк <em>результата</em>. Объём чтения и время выполнения определяются планом запроса и устройством таблицы. Порядок также не задан, поэтому состав первых пяти строк может измениться. Здесь проверяем три столбца и пять строк результата.</p>
         <p>На кадре в строке состояния видно <code>5 rows in result</code> и <code>Read 21 rows</code>: вернулось пять строк, прочитана 21. Сервер обрабатывает данные порциями, поэтому число прочитанных строк может превысить <code>LIMIT</code>.</p>
         <details class="more">
           <summary>Если нужны все столбцы одной строки</summary>
           <p>Звёздочка <code>*</code> означает «все столбцы таблицы». Для беглой проверки можно выполнить <code>SELECT * FROM shop.products LIMIT 1</code>. В рабочих запросах лучше перечислять нужные столбцы: так видно, какие данные вы читаете.</p>
         </details>
+        <p>Выборка доказала, что адрес и имена столбцов верны. Теперь разберём, почему короткое имя <code>products</code> зависит от контекста подключения.</p>
 
-        <h2 id="s7"><span class="sec">§7</span>Текущая база и команда USE</h2>
+        <h2 id="s7"><span class="sec">§7</span>Полное и короткое имя</h2>
         <p>При обращении к таблице мы указывали базу в её имени. Если оставить короткое имя <code>products</code>, сервер дополнит его <b>текущей базой</b> — базой, выбранной для запроса. Это настройка запроса: таблицы остаются на своих местах, другие клиенты продолжают работу со своими настройками.</p>
         <p>Узнать текущую базу позволяет <code>currentDatabase()</code>. Это <b>функция</b> — операция, возвращающая значение; круглые скобки обозначают её вызов. Здесь <code>SELECT</code> вычисляет значение без чтения таблицы, поэтому <code>FROM</code> не нужен:</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>текущая база</span></figcaption>
@@ -188,7 +229,7 @@ LIMIT 5;</pre></figure>
 SELECT currentDatabase();
 SHOW TABLES;</pre></figure>
         <p>Второй запрос вернул <code>shop</code>, третий — пять таблиц магазина. Короткое имя <code>products</code> теперь означает <code>shop.products</code>. Выбор сохраняется в этом сеансе до следующего <code>USE</code> или выхода.</p>
-        <p>Проверим одинаковые действия в двух клиентах. В таблице показаны ответы на запросы, отправленные по очереди:</p>
+        <p>Поведение зависит от способа соединения. Таблица сравнивает три команды, отправленные по очереди:</p>
         <div class="table-scroll"><table class="client-context">
           <caption>Контекст базы после USE в двух клиентах</caption>
           <thead><tr><th>Действие</th><th>clickhouse-client: один сеанс</th><th>Play UI: отдельные запросы</th></tr></thead>
@@ -198,10 +239,11 @@ SHOW TABLES;</pre></figure>
             <tr><td><code>SHOW TABLES</code></td><td>Пять таблиц магазина</td><td>Пустой список в <code>default</code></td></tr>
           </tbody>
         </table></div>
-        <p>Play UI отправляет запросы по HTTP — протоколу обмена с сервером. В проверенном режиме каждый запрос независим, поэтому выбор из <code>USE</code> не переносится на следующий. Полное имя таблицы работает в обоих клиентах без такого переключения.</p>
+        <p>В одном терминальном сеансе выбор <code>shop</code> сохраняется. Play UI на нашем стенде отправляет независимые HTTP-запросы, поэтому следующая отправка снова использует исходную базу. Полное имя <code>shop.products</code> работает в обоих случаях и делает источник видимым прямо в SQL.</p>
         <details class="more"><summary>Сеанс HTTP и выбор базы при подключении</summary><p>Это поведение проверено в Play UI на стенде версии <code>26.8.36.3</code>. Другие HTTP-клиенты могут сохранять сеанс с параметром <code>session_id</code>. Клиент также может задавать базу при подключении или отправке запроса, поэтому <code>default</code> не является обязательным начальным значением для всех подключений.</p></details>
+        <p>Полное имя устраняет зависимость от текущей базы. С установленным источником можно перейти от пяти показанных строк к количеству всех товаров.</p>
 
-        <h2 id="s8"><span class="sec">§8</span>Справка: сколько строк в таблице</h2>
+        <h2 id="s8"><span class="sec">§8</span>Количество строк</h2>
         <p>После просмотра нескольких товаров иногда нужно узнать их общее число. Для этого служит <code>count()</code>: функция подсчёта строк. Вызов с пустыми скобками считает все строки таблицы, указанной после <code>FROM</code>:</p>
         <figure class="code"><figcaption><span>Play UI или clickhouse-client</span><span>число товаров</span></figcaption>
 <pre>SELECT count() FROM shop.products;</pre></figure>
@@ -211,8 +253,9 @@ SHOW TABLES;</pre></figure>
           <summary>Почему для этого count() не понадобилось читать все товары</summary>
           <p><b>Метаданные</b> — сведения о хранимых данных, в том числе о количестве строк. Таблица <code>shop.products</code> использует <b>движок</b> <code>MergeTree</code> — механизм хранения и чтения таблицы. Он сохраняет число строк в описаниях частей таблицы.</p>
           <p>Запрос выше считает все строки без дополнительных условий. На проверенном стенде включена настройка <code>optimize_trivial_count_query=1</code>. Для этого запроса сервер получил количество из метаданных. Проверка плана — описания операций выполнения — показала <code>ReadFromPreparedSource (Optimized trivial count)</code>.</p>
-          <p>Возможность такой оптимизации зависит от движка, запроса и настроек. Этот опыт не подтверждает скорость других подсчётов и не означает, что любое чтение обходится без обращения к данным.</p>
+          <p>Возможность такой оптимизации зависит от движка, запроса и настроек. Для запросов с условиями план может читать данные, поэтому вывод относится к показанному <code>count()</code>.</p>
         </details>
+        <p>Число 21 завершает проверку источника: в таблице десять столбцов и 21 строка. Ошибки в любой части адреса теперь можно связать с конкретным уровнем каталога.</p>
 
         <h2 id="s9"><span class="sec">§9</span>Частые ошибки</h2>
         <details class="err">
@@ -265,18 +308,70 @@ SHOW TABLES;</pre></figure>
           <div><b>Число строк</b><code>SELECT count() FROM shop.products</code></div>
         </div>
 
-        <h2 id="s13"><span class="sec">§13</span>Итог</h2>
-        <p>Маршрут завершён, если вы можете назвать источник результата, найти нужные столбцы в описании и прочитать несколько строк без изменения данных.</p>
+        <h2 id="s13"><span class="sec">§13</span>Глоссарий адреса данных</h2>
+        <p>Все понятия главы описывают один маршрут. Карта ниже связывает каждый термин с каталогом товаров и с его местом в адресе.</p>
+        <figure class="pic"><div class="term-grid glossary">
+          <article class="term-card gl"><h3>Сервер</h3><p>Процесс ClickHouse, который принимает SQL и управляет доступными данными.</p><p><b>Пример:</b> контейнер <code>course-clickhouse</code>.</p><div class="term-card__demo"><span>клиент</span>→<span>сервер</span></div></article>
+          <article class="term-card gl"><h3>База данных</h3><p>Именованная группа таблиц на сервере.</p><p><b>Пример:</b> <code>shop</code> объединяет данные магазина.</p><div class="term-card__demo"><span>сервер</span>→<span>shop</span></div></article>
+          <article class="term-card gl"><h3>Таблица</h3><p>Набор строк с одинаковой схемой столбцов.</p><p><b>Пример:</b> <code>products</code> содержит товары.</p><div class="term-card__demo"><span>shop</span>→<span>products</span></div></article>
+          <article class="term-card gl"><h3>Столбец</h3><p>Именованное свойство с заданным типом.</p><p><b>Пример:</b> <code>price UInt32</code>.</p><div class="term-card__demo"><span>товары</span>→<span>price</span></div></article>
+          <article class="term-card gl"><h3>Строка</h3><p>Набор значений одного объекта по столбцам таблицы.</p><p><b>Пример:</b> товар <code>p-001</code> с ценой 42990.</p><div class="term-card__demo"><span>p-001</span>→<span>42990</span></div></article>
+          <article class="term-card gl"><h3>Схема</h3><p>Столбцы, типы и правила устройства таблицы.</p><p><b>Пример:</b> десять строк ответа DESCRIBE.</p><div class="term-card__demo"><span>DESCRIBE</span>→<span>10 столбцов</span></div></article>
+          <article class="term-card gl"><h3>Полное имя</h3><p>Имя базы и таблицы, разделённые точкой.</p><p><b>Пример:</b> <code>shop.products</code>.</p><div class="term-card__demo"><span>shop</span>.<span>products</span></div></article>
+          <article class="term-card gl"><h3>Выборка</h3><p>Набор строк и столбцов, возвращённый запросом чтения.</p><p><b>Пример:</b> три столбца и пять строк товаров.</p><div class="term-card__demo"><span>21 товар</span>→<span>5 строк</span></div></article>
+        </div><figcaption>Понятия маршрута от подключённого сервера до пяти строк каталога</figcaption></figure>
+        <p>Маршрут завершён: <code>SHOW</code> нашёл базу и таблицу, <code>DESCRIBE</code> раскрыл схему, <code>SELECT</code> вернул значения, а <code>count()</code> подтвердил 21 строку.</p>
 
         <div class="pager"><a href="../../index.html">К содержанию справочника</a><a href="../12-tipy/index.html">1.2 Типы данных →</a></div>
 
         <div class="colophon">
-          <span>Глава 1.1 · Сервер, база, таблица · Справочник по ClickHouse</span>
+          <span>Глава 1.1 · Адрес данных: сервер, база и таблица · Справочник по ClickHouse</span>
           <span class="author-line">Автор: Макаров Максим Николаевич</span>
         </div>
       </main>
     </div>
   </div>
+  <script>
+    (() => {
+      const levels = {
+        server: {
+          object: 'Подключённый сервер ClickHouse', fact: 'На стенде доступны восемь баз.',
+          command: 'SHOW DATABASES;', result: 'Ищем базу shop среди восьми имён.', path: ['course-clickhouse']
+        },
+        database: {
+          object: 'База shop', fact: 'Она объединяет пять таблиц магазина.',
+          command: 'SHOW TABLES FROM shop;', result: 'Ищем таблицу products среди пяти имён.', path: ['course-clickhouse', 'shop']
+        },
+        table: {
+          object: 'Таблица shop.products', fact: 'В таблице находятся 21 товар и десять столбцов.',
+          command: 'DESCRIBE TABLE shop.products;', result: 'Получаем имена и типы десяти столбцов.', path: ['course-clickhouse', 'shop', 'products']
+        },
+        schema: {
+          object: 'Схема shop.products', fact: 'Для первой выборки нужны product_id, title и price.',
+          command: 'SELECT product_id, title, price …', result: 'Выбираем три столбца и ограничиваем ответ пятью строками.', path: ['shop', 'products', 'product_id · title · price']
+        },
+        rows: {
+          object: 'Строки каталога', fact: 'Первая строка: p-001, Lenovo IdeaPad 3, 42990.',
+          command: '… FROM shop.products LIMIT 5;', result: 'Сервер возвращает пять строк из 21.', path: ['shop.products', '5 строк', 'p-001 … p-005']
+        }
+      };
+      const buttons = document.querySelectorAll('[data-catalog-level]');
+      const object = document.querySelector('#catalog-object');
+      const fact = document.querySelector('#catalog-fact');
+      const command = document.querySelector('#catalog-command');
+      const result = document.querySelector('#catalog-result');
+      const path = document.querySelector('#catalog-path');
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const state = levels[button.dataset.catalogLevel];
+        object.textContent = state.object;
+        fact.textContent = state.fact;
+        command.textContent = state.command;
+        result.textContent = state.result;
+        path.innerHTML = state.path.map((part) => `<span>${part}</span>`).join('<b>→</b>');
+      }));
+    })();
+  </script>
   <script src="../../book.js"></script>
 </body>
 </html>
