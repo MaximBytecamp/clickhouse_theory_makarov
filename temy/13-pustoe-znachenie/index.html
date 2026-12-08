@@ -1,46 +1,36 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1C1A24">
-  <title>1.3 Пустое значение · Справочник по ClickHouse</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1C1A24">
+  <title>1.3 Когда значение неизвестно: NULL, DEFAULT и Nullable · Справочник по ClickHouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
   <style>
-    .null-flow { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr) auto minmax(0,1fr); align-items:center; gap:12px; padding:20px; border:1px solid var(--rule); background:var(--leaf-pale); border-radius:8px; }
-    .null-flow > div { min-width:0; padding:12px; background:var(--page); border:1px solid var(--rule); border-radius:6px; }
-    .null-flow b,.null-flow code,.null-flow small { display:block; overflow-wrap:anywhere; }
-    .null-flow small { margin-top:8px; }
-    .null-flow .arrow { font-size:24px; color:var(--leaf); text-align:center; }
-    .null-note { padding:12px 16px; border-left:4px solid var(--leaf); background:var(--leaf-pale); }
-    .null-table td { vertical-align:top; }
-    @media(max-width:600px) { .null-flow { grid-template-columns:minmax(0,1fr); padding:12px; } .null-flow .arrow { transform:rotate(90deg); } }
+    .state-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0}.state-card{min-width:0;padding:16px;border:2px solid var(--ink);background:var(--page)}.state-card b,.state-card code,.state-card small{display:block}.state-card b{margin-bottom:8px;font:700 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--leaf)}.state-card code{font-size:1.05rem}.state-card small{margin-top:8px;color:var(--ink-soft)}
+    .mask-map{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;gap:10px;align-items:center;margin:22px 0}.mask-map>div{min-width:0;padding:16px;border:2px solid var(--ink);background:var(--page)}.mask-map>div:nth-child(3){background:var(--leaf-pale)}.mask-map b,.mask-map code,.mask-map small{display:block}.mask-map code{margin-top:6px}.mask-map small{margin-top:8px;color:var(--ink-soft)}.mask-map>i{text-align:center;font-style:normal;font-size:24px;color:var(--leaf);font-weight:800}
+    .input-lab{margin:25px 0;padding:20px;border:2px solid var(--ink);border-radius:14px;background:var(--page)}.input-lab h3{margin:.1rem 0 .45rem}.input-lab__lead{margin-top:0;color:var(--ink-soft)}.input-lab__buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}.input-lab button{min-width:0;padding:10px 7px;border:1px solid var(--ink);border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}.input-lab button[aria-pressed="true"]{background:var(--ink);color:var(--page)}
+    .input-lab__view{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:16px;border-top:1px solid var(--ink-soft)}.input-lab__view>div{min-width:0;padding:14px;border:1px solid var(--ink-soft);border-radius:10px}.input-lab__view b{display:block;margin-bottom:7px}.input-lab__view p{margin:.35rem 0}.input-lab__trace{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;font:500 13px var(--mono)}.input-lab__trace span{padding:7px 9px;border:1px solid var(--ink-soft);border-radius:7px}.input-lab__trace i{font-style:normal;color:var(--leaf);font-weight:800}
+    .truth-table td:not(:first-child),.truth-table th:not(:first-child){text-align:center}.where-flow{display:grid;grid-template-columns:1fr 40px 1.2fr 40px 1fr;gap:10px;align-items:center;margin:22px 0}.where-flow>div{min-width:0;padding:15px;border:2px solid var(--ink);background:var(--page)}.where-flow>div:nth-child(3){background:var(--leaf-pale)}.where-flow b,.where-flow code,.where-flow small{display:block}.where-flow small{margin-top:7px;color:var(--ink-soft)}.where-flow>i{text-align:center;font-style:normal;font-size:24px;color:var(--leaf);font-weight:800}
+    .report-compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.report-compare>div{min-width:0;padding:16px;border:2px solid var(--ink);background:var(--page)}.report-compare b{display:block;margin-bottom:8px}.report-compare strong{display:block;margin:10px 0;font:700 1.5rem var(--display)}.report-compare small{color:var(--ink-soft)}
+    .decision-table td{vertical-align:top}.plain-note{margin:20px 0;padding:13px 16px;border:1px solid var(--ink-soft);background:var(--page)}
+    .term-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}.term-card{min-width:0;padding:14px;border:1px solid var(--ink-soft);border-radius:12px}.term-card h3{margin:.1rem 0 .45rem}.term-card p{margin:.35rem 0}.term-card__demo{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;font:500 12px var(--mono)}.term-card__demo span{padding:4px 8px;border:1px solid currentColor;border-radius:999px}
+    @media(max-width:760px){.state-grid{grid-template-columns:1fr 1fr}.input-lab__buttons{grid-template-columns:1fr 1fr}.input-lab__buttons button:last-child{grid-column:1/-1}.input-lab__view,.report-compare,.term-grid{grid-template-columns:1fr}.mask-map,.where-flow{grid-template-columns:1fr}.mask-map>i,.where-flow>i{transform:rotate(90deg)}}@media(max-width:480px){.state-grid,.input-lab__buttons{grid-template-columns:1fr}.input-lab__buttons button:last-child{grid-column:auto}.input-lab{padding:15px}}
   </style>
 </head>
-<body>
-<div class="book"><div class="book__body">
-  <div class="spine"><span>Модуль 1 · Первые данные</span></div>
-  <main class="leaf">
-    <div class="running"><p class="eyebrow"><a href="../../index.html">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.3</p></div>
-    <header class="chapter-head"><span class="chapter-num">1.3</span><h1>Пустое значение: DEFAULT и&nbsp;Nullable</h1><p class="lead">У одного товара скидка равна нулю, у другого её размер ещё неизвестен. Если записать обоим ноль, отчёт перестанет различать эти состояния.</p></header>
-    <dl class="passport">
-      <div><dt>Категория</dt><dd>Первые данные</dd></div><div><dt>Уровень</dt><dd>Начальный</dd></div>
-      <div><dt>Уже знаем</dt><dd>строку и столбец, основные типы, простой SELECT</dd></div><div><dt>Понадобится</dt><dd>стенд 26.8.36.3, Play UI или clickhouse-client</dd></div>
-    </dl>
-    <p>Здесь разберём смысл пропусков, их запись и влияние на расчёт. Устройство таблиц, пакетную вставку и группировку изучим позже; необходимые команды для небольшого опыта приведены целиком.</p>
-    <nav class="contents"><b>В этой главе</b><ol>
-      <li><a href="#s1">Ноль, пустая строка и неизвестное значение</a></li><li><a href="#s2">Как Nullable хранит NULL</a></li><li><a href="#s3">Значения по умолчанию</a></li><li><a href="#s4">Пропущенный столбец и явный NULL при вставке</a></li><li><a href="#s5">Выражения и условия</a></li><li><a href="#s6">Подсчёт строк, сумма и среднее</a></li><li><a href="#s7">Замена без потери смысла</a></li><li><a href="#s8">Частые ошибки</a></li><li><a href="#s9">Самопроверка и самостоятельная задача</a></li><li><a href="#s10">Шпаргалка</a></li>
-    </ol></nav>
+<body><div class="book"><div class="book__body"><div class="spine"><span>Модуль 1 · Первые данные</span></div><main class="leaf">
+  <div class="running"><p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.3</p></div>
+  <header class="chapter-head"><span class="chapter-num">1.3</span><h1>Когда значение неизвестно:<br>NULL, DEFAULT и Nullable</h1><p class="lead">Скидка 0 % известна точно. У другого товара размер скидки ещё не получен. Если записать в обе строки ноль, отчёт объединит разные состояния и исказит полноту данных.</p></header>
+  <dl class="passport"><div><dt>Категория</dt><dd>Первые данные</dd></div><div><dt>Уровень</dt><dd>Начальный</dd></div><div><dt>Уже знаете</dt><dd>строка, столбец, тип данных и SELECT</dd></div><div><dt>Понадобится</dt><dd>ClickHouse 26.8, Play UI или clickhouse-client</dd></div></dl>
+  <section class="gist" aria-label="Линия главы"><p class="gist__head">Отсутствие сведений влияет на весь расчёт</p><p><b><code>NULL</code> обозначает отсутствие известного значения. <code>Nullable(T)</code> разрешает это состояние. <code>DEFAULT</code> задаёт значение при пропуске входного поля.</b></p><p>На трёх товарах проследим полный путь: входные сведения → сохранённое состояние → выражение → фильтр → агрегат → подпись отчёта.</p></section>
+  <nav class="contents"><b>В этой главе</b><ol><li><a href="#s1">Четыре состояния входных данных</a></li><li><a href="#s2">Как Nullable хранит NULL</a></li><li><a href="#s3">Значение типа и DEFAULT столбца</a></li><li><a href="#s4">От входа к сохранённой строке</a></li><li><a href="#s5">NULL в выражениях</a></li><li><a href="#s6">Трёхзначное условие WHERE</a></li><li><a href="#s7">Полнота и агрегаты</a></li><li><a href="#s8">Подстановка как допущение</a></li><li><a href="#s9">Пустая строка и нормализация</a></li><li><a href="#s10">Выбор модели отсутствия</a></li><li><a href="#s11">Самостоятельное исследование</a></li><li><a href="#s12">Глоссарий</a></li></ol></nav>
 
-    <h2 id="s1"><span class="sec">§1</span>Ноль, пустая строка и NULL</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Отделим факт «скидка 0 %» от отсутствия сведений о скидке, прежде чем считать цену.</p>
-    <p><code>0</code> — известное число. Пустая строка <code>''</code> — известный текст длиной ноль символов. <b>NULL</b> — специальная отметка отсутствующего значения. Она принадлежит отдельному состоянию данных. Его смысл задаёт модель: в нашем опыте скидка с NULL пока неизвестна.</p>
-    <p>Создадим три строки с ценой 100. В столбце <code>discount</code> будет скидка в процентах, в <code>label</code> — подпись. <code>Nullable(T)</code> разрешает значения типа <code>T</code> и NULL.</p>
-    <p>В Play UI откройте <code>http://localhost:8123/play</code> и выполните команды ниже <b>по одной</b>: вставьте команду в поле запроса и нажмите <b>Run</b>. В clickhouse-client команды можно выполнять последовательно. База <code>sandbox</code> — песочница для собственных таблиц; <code>CREATE DATABASE IF NOT EXISTS</code> создаёт её, только если её ещё нет.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>подготовка опыта, один раз</span></figcaption><pre>CREATE DATABASE IF NOT EXISTS sandbox;
+  <h2 id="s1"><span class="sec">§1</span>Четыре состояния входных данных</h2>
+  <p>Перед выбором типа нужно определить, какие состояния различает предметная область. В позиции заказа встречаются известный ноль, пустой текст, неизвестное значение и пропущенное входное поле. Эти состояния требуют разных правил.</p>
+  <div class="state-grid" role="list" aria-label="Состояния значения"><div class="state-card" role="listitem"><b>Известное число</b><code>discount = 0</code><small>Скидка измерена и равна 0 %.</small></div><div class="state-card" role="listitem"><b>Известный текст</b><code>label = ''</code><small>Подпись передана, её длина равна нулю.</small></div><div class="state-card" role="listitem"><b>Нет значения</b><code>discount = NULL</code><small>Размер скидки пока неизвестен.</small></div><div class="state-card" role="listitem"><b>Нет поля во входе</b><code>{ "id": 3 }</code><small>Загрузчик должен применить правило столбца.</small></div></div>
+  <p>Ноль участвует в арифметике. Пустая строка участвует в строковых операциях и имеет длину 0. <code>NULL</code> сообщает, что значение отсутствует. Пропуск существует только во входной записи; после загрузки столбец получает значение по правилам схемы и формата.</p>
+  <p>Подготовим три строки с ценой 100. В скидках будут <code>0</code>, <code>10</code> и <code>NULL</code>. В подписях — пустая строка, <code>sale</code> и <code>NULL</code>.</p>
+  <figure class="code"><figcaption><span>Подготовка опыта</span><span>команды выполняются по одной</span></figcaption><pre>CREATE DATABASE IF NOT EXISTS sandbox;
 
 CREATE TABLE sandbox.null_lesson (
     id UInt8,
@@ -55,49 +45,36 @@ INSERT INTO sandbox.null_lesson VALUES
     (3, 100, NULL, NULL);
 
 SELECT * FROM sandbox.null_lesson ORDER BY id;</pre></figure>
-    <p><code>CREATE TABLE</code> создаёт таблицу с перечисленными столбцами. <code>ENGINE = Memory</code> означает хранение в оперативной памяти: строки этого опыта не сохранятся после перезапуска сервера. <code>INSERT … VALUES</code> добавляет строки в порядке столбцов; <code>ORDER BY id</code> в SELECT упорядочивает вывод по номеру. Для опыта достаточно этих команд.</p>
-    <div class="table-scroll"><table><thead><tr><th>id</th><th>price</th><th>discount</th><th>label</th><th>Что известно</th></tr></thead><tbody>
-      <tr><td>1</td><td>100</td><td>0</td><td><code>''</code></td><td>Скидка нулевая, подпись пустая.</td></tr><tr><td>2</td><td>100</td><td>10</td><td>sale</td><td>Скидка 10 %, подпись заполнена.</td></tr><tr><td>3</td><td>100</td><td>NULL</td><td>NULL</td><td>О скидке и подписи нет сведений.</td></tr>
-    </tbody></table></div>
-    <figure class="shot"><img loading="lazy" src="assets/01-rows.png" alt="Настоящий Play UI: поле запроса, кнопка Run и три строки таблицы null_lesson"><figcaption>Результат SELECT на отдельном стенде. Пустая ячейка label в строке 1 — пустая строка; в строке 3 отображается NULL. Кадры сняты на версии 26.8.36.3.</figcaption></figure>
-    <p class="check">Получилось, если в discount три разных состояния: <code>0</code>, <code>10</code> и <code>NULL</code>. Кавычки у пустой строки в таблице выше добавлены для различения; интерфейс показывает пустую ячейку. Разберём, как тип столбца сохраняет различие между нулём и NULL.</p>
+  <figure class="shot"><img loading="lazy" src="assets/01-rows.png" alt="Play UI с тремя строками: скидки 0, 10 и NULL; подписи пустая, sale и NULL"><figcaption>Три сочетания скидки и подписи в исходной таблице</figcaption></figure>
+  <p>В первой строке пустая ячейка подписи означает строку <code>''</code>. В третьей строке интерфейс выводит <code>NULL</code>. Значения различаются уже на уровне хранения; теперь разберём устройство типа, который сохраняет это различие.</p>
 
-    <h2 id="s2"><span class="sec">§2</span>Как Nullable различает ноль и NULL</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Поймём, почему NULL не нужно кодировать особым числом.</p>
-    <p>В <code>Nullable(UInt8)</code> внутренний тип <code>UInt8</code> задаёт числовые значения, а обёртка <code>Nullable</code> добавляет возможность хранить NULL. Ноль сохраняется как числовое значение. Рядом со значениями есть <b>маска NULL</b> — служебная последовательность отметок по строкам: 0 означает, что значение есть, 1 — что нужно вернуть NULL.</p>
-    <p>Проследим чтение двух строк. Проверим, какое SQL-значение получится после учёта маски.</p>
-    <figure class="pic">
-      <div class="null-flow" role="img" aria-label="Чтение Nullable: значение и маска вместе определяют результат; маска 0 сохраняет число, маска 1 даёт NULL">
-        <div><b>Внутренние данные</b><code>число 0, маска 0</code><code>число ·, маска 1</code><small>· — внутреннее число для этой строки не используется как результат</small></div><span class="arrow" aria-hidden="true">→</span>
-        <div><b>Проверка маски</b><small>0: прочитать число.<br>1: вернуть отметку NULL.</small></div><span class="arrow" aria-hidden="true">→</span>
-        <div><b>Значение SQL</b><code>0</code><code>NULL</code></div>
-      </div><figcaption>Схема чтения Nullable: маска определяет, вернуть число или NULL.</figcaption>
-    </figure>
-    <p>В первой строке результат — настоящий ноль. Во второй результатом будет NULL независимо от внутреннего числа. Поэтому проверка <code>isNull(x)</code> возвращает 1 для NULL и 0 для известного значения; проверять сам ноль вместо маски было бы ошибкой.</p>
-    <p>Запись <code>AS имя</code> задаёт имя столбца результата. Для текста добавим <code>length(x)</code> — функцию длины строки в байтах. На пустой строке это 0, на нашей латинской подписи <code>sale</code> — 4.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>проверяем исходные строки</span></figcaption><pre>SELECT id, discount, isNull(discount) AS unknown,
-       label, length(label) AS chars
-FROM sandbox.null_lesson ORDER BY id;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/02-nullable.png" alt="discount 0, 10, NULL дают unknown 0, 0, 1; длина label — 0, 4, NULL"><figcaption>Пустая строка имеет длину 0. Для отсутствующей подписи результат length — NULL.</figcaption></figure>
-    <details class="simple"><summary>По-простому: незаполненная графа анкеты</summary><p>В бумажной анкете ответ «0 детей» отличается от незаполненной графы. Ноль участвует в подсчёте, пустая графа не сообщает число. <b>Что есть что:</b> анкета — строка, графа — столбец, отсутствие ответа — NULL.</p><p><b>Граница аналогии:</b> в таблице нет физически отсутствующей ячейки: у каждой строки есть этот столбец. Nullable хранит отметку отсутствия значения. Причину — «не ответили», «не спрашивали» или «сведения потеряны» — сама отметка не кодирует; для различения причин нужен отдельный признак.</p></details>
-    <details class="more"><summary>Есть ли у Nullable дополнительная стоимость?</summary><p>Да: для маски в несжатом представлении используется байт на строку. Из этого устройства нельзя вычислить память целого запроса или размер файлов. Сжатие маски, выделенная память и время запроса — разные показатели. В этой главе нет опыта, который позволял бы назвать процент замедления или прибавку на диске.</p></details>
-    <p class="check">Получилось, если строка 1 имеет <code>unknown = 0</code>, а строка 3 — <code>unknown = 1</code>. Теперь проверим, что происходит, когда клиент вообще не передаёт значение столбца.</p>
+  <h2 id="s2"><span class="sec">§2</span>Как Nullable хранит NULL</h2>
+  <p><code>Nullable(T)</code> расширяет тип <code>T</code> состоянием <code>NULL</code>. Для <code>Nullable(UInt8)</code> хранятся числовой столбец и отдельная маска. В несжатом представлении маска использует один байт на строку: 0 отмечает известное значение, 1 отмечает <code>NULL</code>.</p>
+  <p>На схеме показано чтение двух строк. Число и маска рассматриваются вместе, поэтому ноль остаётся известным числом.</p>
+  <figure class="pic"><div class="mask-map" role="img" aria-label="Чтение Nullable по числовому столбцу и маске NULL"><div><b>Данные UInt8</b><code>строка 1: 0</code><code>строка 3: ·</code><small>Внутреннее число строки 3 не используется в результате.</small></div><i>+</i><div><b>Маска NULL</b><code>строка 1: 0</code><code>строка 3: 1</code><small>Единица отмечает отсутствие значения.</small></div><i>→</i><div><b>SQL-значение</b><code>строка 1: 0</code><code>строка 3: NULL</code><small>Маска определяет состояние.</small></div></div><figcaption>Числовые данные и маска Nullable для двух строк</figcaption></figure>
+  <p>Функция <code>isNull(x)</code> читает это состояние и возвращает 1 для <code>NULL</code>. Функция <code>length(label)</code> показывает другое различие: для пустой строки получается 0, а для отсутствующей строки результатом остаётся <code>NULL</code>.</p>
+  <figure class="code"><figcaption><span>Проверка состояний</span><span>isNull и length</span></figcaption><pre>SELECT id, discount, isNull(discount) AS unknown,
+       label, length(label) AS bytes
+FROM sandbox.null_lesson
+ORDER BY id;</pre></figure>
+  <figure class="shot"><img loading="lazy" src="assets/02-nullable.png" alt="Play UI: unknown равен 0, 0, 1; длина подписи равна 0, 4, NULL"><figcaption>Маска скидки и длина подписи для трёх строк</figcaption></figure>
+  <p>Для строки 1 получены <code>unknown = 0</code> и длина 0. Для строки 3 получены <code>unknown = 1</code> и длина <code>NULL</code>. Причину отсутствия маска не кодирует. Если нужно различать «не спрашивали» и «сведения потеряны», потребуется отдельный столбец причины.</p>
+  <details class="more"><summary>Стоимость Nullable</summary><p>При обработке столбца требуется учитывать дополнительную маску. Размер на диске зависит от сжатия и распределения значений. Эта глава не измеряет время и объём, поэтому процент накладных расходов не указан. Nullable выбирают тогда, когда неизвестность имеет смысл для данных и запросов.</p></details>
+  <p>Nullable задаёт возможность хранить отсутствие. Следующий вопрос относится к моменту вставки: какое значение появится, если поле вообще не передано.</p>
 
-    <h2 id="s3"><span class="sec">§3</span>Значения по умолчанию типа и столбца</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Определим, что записать в столбец, когда вставка не передаёт для него значение.</p>
-    <p>У типа есть <b>значение по умолчанию</b>. Для уже знакомого числового <code>UInt8</code> это 0, для <code>String</code> — <code>''</code>, для <code>Nullable(UInt8)</code> — NULL. Функция <code>defaultValueOfTypeName</code> принимает название типа строкой и показывает его значение по умолчанию.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>спрашиваем значения типов</span></figcaption><pre>SELECT defaultValueOfTypeName('UInt8') AS number,
+  <h2 id="s3"><span class="sec">§3</span>Значение типа и DEFAULT столбца</h2>
+  <p>У каждого типа есть значение по умолчанию. Для <code>UInt8</code> это 0, для <code>String</code> — пустая строка, для <code>Nullable(UInt8)</code> — <code>NULL</code>. Функция <code>defaultValueOfTypeName</code> показывает это значение без создания таблицы.</p>
+  <figure class="code"><figcaption><span>Значения типов</span><span>запрос без таблицы</span></figcaption><pre>SELECT defaultValueOfTypeName('UInt8') AS number,
        defaultValueOfTypeName('String') AS text,
        defaultValueOfTypeName('Nullable(UInt8)') AS nullable;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/03-defaults.png" alt="Значения типов по умолчанию: UInt8 — 0, String — пустая строка, Nullable(UInt8) — NULL"><figcaption>Три результата: 0, пустая ячейка и NULL. Это запрос о типах; строку в таблицу он не добавляет.</figcaption></figure>
-    <p>Столбцу можно назначить другое правило через <b>DEFAULT</b> в его описании. Например, <code>city String DEFAULT 'не указан'</code> задаёт текст для пропуска города при вставке. Значение по умолчанию самого типа String остаётся пустой строкой.</p>
-    <p class="null-note">DEFAULT задаёт правило заполнения. Происхождение сохранённого значения отдельно не отмечается. Если после вставки хранится <code>'не указан'</code>, по одному этому тексту нельзя узнать, подставил его сервер или отправил клиент.</p>
-    <p class="check">Вы различаете две вещи: значение по умолчанию типа и выражение DEFAULT конкретного столбца. Проверим их действие на вставке.</p>
+  <figure class="shot"><img loading="lazy" src="assets/03-defaults.png" alt="Play UI: значение UInt8 по умолчанию 0, String пустая строка, Nullable UInt8 NULL"><figcaption>Значения по умолчанию трёх типов</figcaption></figure>
+  <p>Столбец может получить собственное выражение <code>DEFAULT</code>. Описание <code>city String DEFAULT 'не указан'</code> задаёт текст для пропуска города. Значение самого типа <code>String</code> остаётся пустой строкой.</p>
+  <div class="plain-note"><b>DEFAULT заполняет пропуск.</b> После вставки происхождение значения не хранится автоматически. Текст <code>'не указан'</code> мог прийти от клиента или появиться из DEFAULT. Для различения происхождения нужен отдельный признак.</div>
+  <p>Различие между типом и столбцом становится заметным только на входе. Проследим несколько вариантов одной вставки.</p>
 
-    <h2 id="s4"><span class="sec">§4</span>Пропуск столбца и явный NULL при вставке</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Сопоставим отправленные данные с сохранёнными: после вставки часть различий уже нельзя восстановить.</p>
-    <p>Создадим вторую таблицу. Здесь у <code>discount</code> значение по умолчанию типа — NULL, у <code>qty</code> — 0, а у <code>city</code> задан DEFAULT. В первой вставке список <code>(id)</code> означает, что клиент передаёт только id; остальные столбцы пропущены.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>в Play UI — по одной команде</span></figcaption><pre>CREATE TABLE sandbox.null_insert (
+  <h2 id="s4"><span class="sec">§4</span>От входа к сохранённой строке</h2>
+  <p>Во второй таблице скидка допускает <code>NULL</code>, количество имеет тип <code>UInt8</code>, а городу назначен DEFAULT. Три вставки покажут, как пропуск, пустая строка, ноль и явный <code>NULL</code> превращаются в значения строки.</p>
+  <figure class="code"><figcaption><span>Три варианта входа</span><span>таблица для проверки</span></figcaption><pre>CREATE TABLE sandbox.null_insert (
     id UInt8,
     discount Nullable(UInt8),
     qty UInt8,
@@ -109,181 +86,100 @@ INSERT INTO sandbox.null_insert VALUES (2, NULL, 0, '');
 INSERT INTO sandbox.null_insert VALUES (3, 0, 0, 'не указан');
 
 SELECT * FROM sandbox.null_insert ORDER BY id;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/04-insert.png" alt="Результаты трёх вставок: пропущенные столбцы получили NULL, 0 и не указан; явная пустая строка сохранилась"><figcaption>Строка 1: discount = NULL, qty = 0, city = «не указан». Строка 2: явный NULL сохранён в Nullable, явная пустая строка сохранена в String. Строка 3: скидка 0 осталась нулём.</figcaption></figure>
-    <p>Строки 1 и 3 содержат одинаковые <code>qty</code> и <code>city</code>, хотя в первом случае значения подставлены, а в третьем отправлены явно. Пропуск существует на входе. В сохранённой строке каждый столбец уже получил значение. Явная пустая строка во второй вставке не запускает DEFAULT.</p>
-    <h3>Если передать NULL в обычный String</h3>
-    <p>В <code>city String</code> NULL хранить нельзя. Но это ещё не определяет, будет ли ошибка на входе: поведение зависит от способа вставки и настроек. Вставим одну и ту же входную строку <code>(4, NULL)</code> через формат <code>VALUES</code>. Настройка <code>input_format_null_as_default</code> управляет обработкой NULL для обычных, не Nullable-столбцов при таком вводе. <code>SETTINGS имя=значение</code> задаёт настройку только для этой команды.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>сначала строгая проверка</span></figcaption><pre>INSERT INTO sandbox.null_insert (id, city)
-SETTINGS input_format_null_as_default = 0
-VALUES (4, NULL);</pre></figure>
-    <figure class="code code--out"><figcaption><span>Фактическая ошибка</span><span>фрагмент сообщения, 26.8.36.3</span></figcaption><pre>Code: 53. … Cannot insert NULL value into a column of type 'String'
-(TYPE_MISMATCH)</pre></figure>
-    <p>Эта строка не добавлена. Теперь разрешим замену, оставив тот же формат и те же данные:</p>
-    <figure class="code"><figcaption><span>SQL</span><span>замена вместо ошибки</span></figcaption><pre>INSERT INTO sandbox.null_insert (id, city)
-SETTINGS input_format_null_as_default = 1
-VALUES (4, NULL);
+  <figure class="shot"><img loading="lazy" src="assets/04-insert.png" alt="Play UI: три строки показывают пропуск, явный NULL, пустую строку и ноль"><figcaption>Сохранённые значения после трёх вариантов вставки</figcaption></figure>
+  <p>У строки 1 пропущенная скидка стала <code>NULL</code>, количество стало 0, город получил <code>'не указан'</code>. У строки 2 явный <code>NULL</code> сохранился в Nullable, а пустая строка сохранилась в String. У строки 3 ноль и текст были переданы явно. По сохранённым строкам 1 и 3 нельзя восстановить происхождение города.</p>
+  <p>Интерактив ниже сводит пять входных ситуаций к одному маршруту. Переключение меняет вход, правило схемы и сохранённый результат.</p>
+  <section class="input-lab pic" aria-labelledby="input-lab-title"><h3 id="input-lab-title">Маршрут входного значения</h3><p class="input-lab__lead">Вход → правило столбца → сохранённое состояние</p><div class="input-lab__buttons" role="group" aria-label="Вариант входных данных"><button type="button" data-input-case="discount-omitted" aria-pressed="true">Скидка пропущена</button><button type="button" data-input-case="city-omitted" aria-pressed="false">Город пропущен</button><button type="button" data-input-case="empty" aria-pressed="false">Пустая строка</button><button type="button" data-input-case="zero" aria-pressed="false">Явный ноль</button><button type="button" data-input-case="null-city" aria-pressed="false">NULL в String</button></div><div class="input-lab__view" aria-live="polite"><div><b id="input-source">Вход: столбец discount отсутствует</b><p id="input-rule">Правило: значение типа Nullable(UInt8) по умолчанию.</p><p id="input-boundary">Результат не сообщает причину отсутствия скидки.</p></div><div><b id="input-result">Сохранено: NULL</b><p id="input-effect">Вычисления со скидкой пока не дадут цену.</p><div class="input-lab__trace"><span id="input-before">пропуск</span><i>→</i><span id="input-middle">Nullable default</span><i>→</i><span id="input-after">NULL</span></div></div></div></section>
+  <p>Последнее состояние показывает границу обычного типа. При строгой обработке <code>NULL</code> нельзя записать в <code>String</code>; ClickHouse возвращает <code>TYPE_MISMATCH</code>. Настройка формата может разрешить замену на DEFAULT, но тогда отметка отсутствия будет потеряна.</p>
+  <details class="more"><summary>Почему поведение вставки зависит от формата</summary><p>Для <code>VALUES</code> обработкой явного NULL управляет <code>input_format_null_as_default</code>. Для <code>INSERT SELECT</code> используется <code>insert_null_as_default</code>. В <code>JSONEachRow</code> применение выражения DEFAULT к отсутствующему полю связано с <code>input_format_defaults_for_omitted_fields</code>. Эти настройки относятся к разным этапам входа. Для воспроизводимого опыта их задают в запросе явно.</p><figure class="code code--out"><figcaption><span>Строгий VALUES</span><span>ClickHouse 26.8.36.3</span></figcaption><pre>Code: 53. … Cannot insert NULL value into a column of type 'String'
+(TYPE_MISMATCH)</pre></figure></details>
+  <p>После вставки дальнейшие запросы работают уже с сохранёнными состояниями. Первое последствие видно в арифметике и сравнениях.</p>
 
-SELECT * FROM sandbox.null_insert WHERE id = 4;</pre></figure>
-    <p>Здесь <code>WHERE id = 4</code> оставляет в выводе только строку с номером 4. Получаем <code>id=4, discount=NULL, qty=0, city='не указан'</code>: подставился DEFAULT столбца city. В Nullable-столбец явный NULL по-прежнему записывается как NULL.</p>
-    <details class="more"><summary>Другие способы вставки: INSERT SELECT и JSONEachRow</summary>
-      <p>Опыт выше относится только к <code>VALUES</code>. Для <code>INSERT … SELECT</code> используется <code>insert_null_as_default</code>. В <code>JSONEachRow</code> значение DEFAULT для пропущенного поля зависит от <code>input_format_defaults_for_omitted_fields</code>.</p>
-      <p><code>CAST(NULL AS Nullable(String))</code> задаёт тип отсутствующего текстового значения. При <code>insert_null_as_default=0</code> команда ниже завершается ошибкой 349 <code>CANNOT_INSERT_NULL_IN_ORDINARY_COLUMN</code>; при 1 добавляет строку с <code>city='не указан'</code>.</p>
-      <figure class="code"><figcaption><span>SQL</span><span>выполните с 0, затем с 1</span></figcaption><pre>INSERT INTO sandbox.null_insert (id, city)
-SELECT 5, CAST(NULL AS Nullable(String))
-SETTINGS insert_null_as_default = 0;</pre></figure>
-      <p>Далее две команды JSONEachRow выполняйте отдельно. В обеих входных строках отсутствует city, но настройки различаются:</p>
-      <figure class="code"><figcaption><span>SQL</span><span>первая команда</span></figcaption><pre>INSERT INTO sandbox.null_insert
-SETTINGS input_format_defaults_for_omitted_fields = 0
-FORMAT JSONEachRow
-{"id":6}</pre></figure>
-      <figure class="code"><figcaption><span>SQL</span><span>вторая команда</span></figcaption><pre>INSERT INTO sandbox.null_insert
-SETTINGS input_format_defaults_for_omitted_fields = 1
-FORMAT JSONEachRow
-{"id":7}</pre></figure>
-      <figure class="code"><figcaption><span>SQL</span><span>проверка сохранённых строк</span></figcaption><pre>SELECT * FROM sandbox.null_insert WHERE id >= 6 ORDER BY id;</pre></figure>
-      <div class="table-scroll"><table><thead><tr><th>id</th><th>discount</th><th>qty</th><th>city</th></tr></thead><tbody><tr><td>6</td><td>NULL</td><td>0</td><td><code>''</code></td></tr><tr><td>7</td><td>NULL</td><td>0</td><td>не указан</td></tr></tbody></table></div>
-      <p>При 0 пропущенный city получил значение по умолчанию типа String. При 1 вычислен DEFAULT столбца. Это опыт с <b>отсутствующим полем</b>, не с JSON <code>null</code>. Полный разбор форматов — в модуле 4.</p>
-    </details>
-    <p>Посмотрите реальные настройки своего сеанса: <code>system.settings</code> — системная таблица настроек, а <code>IN</code> здесь отбирает перечисленные имена.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>проверка окружения</span></figcaption><pre>SELECT name, value FROM system.settings
-WHERE name IN ('input_format_null_as_default',
-               'insert_null_as_default',
-               'input_format_defaults_for_omitted_fields')
-ORDER BY name;</pre></figure>
-    <p class="check">На проверенном стенде все три значения равны 1. Это не обещание для любого сервера: профиль пользователя или настройка запроса может их изменить. Для повторения опыта значения заданы явно. Дальше используем сохранённые строки в вычислениях и условиях.</p>
-
-    <h2 id="s5"><span class="sec">§5</span>NULL в вычислении и отборе строк</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Посчитаем цену и найдём строки, которым пока нельзя назначить итоговую сумму.</p>
-    <p>Формула <code>price * (100 - discount) / 100</code> применяет процент скидки. Если скидка неизвестна, вычислить итоговую цену по этой формуле нельзя: результат — NULL. Сравнение <code>discount = 0</code> тоже возвращает NULL для неизвестной скидки: ответ пока неизвестен.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>исходная скидка рядом с результатами</span></figcaption><pre>SELECT id, discount,
+  <h2 id="s5"><span class="sec">§5</span>NULL в выражениях</h2>
+  <p>Формула цены <code>price * (100 - discount) / 100</code> требует известную скидку. Для <code>discount = NULL</code> итоговая цена остаётся неизвестной. Сравнение с нулём также возвращает <code>NULL</code>, потому что истинность равенства определить нельзя.</p>
+  <figure class="code"><figcaption><span>Арифметика и сравнение</span><span>три исходные скидки</span></figcaption><pre>SELECT id, discount,
        price * (100 - discount) / 100 AS final,
        discount = 0 AS eq_zero,
        discount = NULL AS eq_null
-FROM sandbox.null_lesson ORDER BY id;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/05-expressions.png" alt="Цена при скидках 0, 10 и NULL равна 100, 90 и NULL; сравнение со значением NULL даёт NULL во всех строках"><figcaption>eq_zero: 1, 0, NULL. eq_null: NULL во всех трёх строках. В числовом результате сравнения 1 означает «да», 0 — «нет».</figcaption></figure>
-    <p><code>NULL = NULL</code> даёт NULL: отметка отсутствия данных не сообщает, равны ли неизвестные значения. Поэтому <code>WHERE discount = NULL</code> не находит даже строку 3. <b>WHERE</b> оставляет строки, для которых условие истинно; 0 и NULL строку не пропускают. Для проверки отсутствия есть условие <code>IS NULL</code>.</p>
-    <p>Проследим отбор, чтобы объяснить, почему «не равно нулю» не включает неизвестную скидку.</p>
-    <figure class="pic"><div class="null-flow" role="img" aria-label="Скидки 0, 10, NULL после сравнения не равно нулю дают 0, 1, NULL; WHERE оставляет только id 2">
-      <div><b>Исходные скидки</b><code>id 1 → 0</code><code>id 2 → 10</code><code>id 3 → NULL</code></div><span class="arrow" aria-hidden="true">→</span><div><b>discount != 0</b><code>id 1 → 0 (нет)</code><code>id 2 → 1 (да)</code><code>id 3 → NULL</code></div><span class="arrow" aria-hidden="true">→</span><div><b>После WHERE</b><code>id 2</code><small>Прошла только строка с истинным условием.</small></div>
-    </div><figcaption>Схема отбора: сначала вычисляется условие для каждой строки, затем остаются строки с истинным результатом.</figcaption></figure>
-    <p>Строка 3 не прошла, потому что результат сравнения неизвестен. Если нужны и ненулевые, и неизвестные скидки, задайте оба условия через <code>OR</code> — логическое «или».</p>
-    <figure class="code"><figcaption><span>SQL</span><span>каждый запрос выполняйте отдельно</span></figcaption><pre>SELECT id FROM sandbox.null_lesson
-WHERE discount = NULL ORDER BY id;       -- нет строк
+FROM sandbox.null_lesson
+ORDER BY id;</pre></figure>
+  <figure class="shot"><img loading="lazy" src="assets/05-expressions.png" alt="Play UI: цены 100, 90, NULL; eq_zero 1, 0, NULL; eq_null NULL для всех строк"><figcaption>Результаты формулы и двух сравнений для скидок 0, 10 и NULL</figcaption></figure>
+  <p>Для id 1 цена равна 100, а <code>eq_zero = 1</code>. Для id 2 цена равна 90, сравнение вернуло 0. Для id 3 оба выражения дали <code>NULL</code>. Условие <code>discount = NULL</code> не находит отсутствие: даже сравнение <code>NULL = NULL</code> имеет неизвестный результат.</p>
+  <p>Для проверки состояния применяют <code>IS NULL</code>, <code>IS NOT NULL</code> или <code>isNull</code>. Следующий шаг показывает, как три результата условия влияют на состав ответа.</p>
+
+  <h2 id="s6"><span class="sec">§6</span>Трёхзначное условие WHERE</h2>
+  <p>Обычное условие может дать <code>1</code>, <code>0</code> или <code>NULL</code>. <code>WHERE</code> оставляет строки только с истинным результатом 1. Ложь и неизвестность в итоговую выборку не проходят.</p>
+  <p>Для условия <code>discount != 0</code> три скидки дают 0, 1 и <code>NULL</code>. На схеме прослеживается путь каждой строки.</p>
+  <figure class="pic"><div class="where-flow" role="img" aria-label="WHERE discount не равно нулю оставляет только строку со скидкой 10"><div><b>Скидка</b><code>id 1: 0</code><code>id 2: 10</code><code>id 3: NULL</code></div><i>→</i><div><b>discount != 0</b><code>id 1: 0</code><code>id 2: 1</code><code>id 3: NULL</code><small>Три результата условия</small></div><i>→</i><div><b>После WHERE</b><code>id 2</code><small>Проходит только значение 1.</small></div></div><figcaption>Отбор трёх строк условием discount != 0</figcaption></figure>
+  <p>Поэтому запрос вернёт только id 2. Чтобы включить неизвестные скидки отдельной группой, условие формулируют явно:</p>
+  <figure class="code"><figcaption><span>Три вопроса к скидке</span><span>запускаются отдельно</span></figcaption><pre>SELECT id FROM sandbox.null_lesson
+WHERE discount != 0 ORDER BY id;                    -- 2
 
 SELECT id FROM sandbox.null_lesson
-WHERE discount IS NULL ORDER BY id;      -- 3
+WHERE discount IS NULL ORDER BY id;                 -- 3
 
 SELECT id FROM sandbox.null_lesson
-WHERE discount != 0 ORDER BY id;          -- 2
+WHERE discount != 0 OR discount IS NULL ORDER BY id; -- 2, 3</pre></figure>
+  <p>Каждый запрос отвечает на свой вопрос. Первый ищет известную ненулевую скидку. Второй ищет отсутствие. Третий объединяет эти категории. Это различие понадобится при подсчёте полноты отчёта.</p>
 
-SELECT id FROM sandbox.null_lesson
-WHERE discount != 0 OR discount IS NULL
-ORDER BY id;                             -- 2, 3</pre></figure>
-    <p>Правило «любая операция с NULL возвращает NULL» неверно. Например, <code>isNull(NULL)</code> возвращает 1. У логических операций тоже есть определённые результаты: ложь <code>AND</code> неизвестность — ложь; истина <code>OR</code> неизвестность — истина. Неизвестный второй ответ уже не меняет вывод.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>границы правила</span></figcaption><pre>SELECT NULL + 1 AS arithmetic, NULL = NULL AS equality,
-       isNull(NULL) AS empty,
-       0 AND NULL AS logical_and, 1 OR NULL AS logical_or;
--- NULL, NULL, 1, 0, 1</pre></figure>
-    <p class="check">Получилось, если <code>IS NULL</code> нашёл id 3, а <code>!= 0</code> — только id 2. Теперь посчитаем, сколько значений участвует в отчёте.</p>
-
-    <h2 id="s6"><span class="sec">§6</span>Сколько строк и по каким значениям считать</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Составим отчёт, в котором число товаров не подменяет число известных скидок.</p>
-    <p><b>Агрегатная функция</b> вычисляет один результат по набору строк.</p><ul><li><code>count()</code> считает все строки.</li><li><code>count(discount)</code> считает значения discount, отличные от NULL.</li><li><code>sum(discount)</code> складывает известные скидки.</li><li><code>avg(discount)</code> делит их сумму на число известных значений.</li></ul><p> Ноль участвует и в подсчёте, и в среднем.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>все три исходные строки</span></figcaption><pre>SELECT count() AS rows, count(discount) AS known,
-       sum(discount) AS total, avg(discount) AS mean
+  <h2 id="s7"><span class="sec">§7</span>Полнота и агрегаты</h2>
+  <p><code>count()</code> считает строки результата. <code>count(discount)</code> считает строки с известной скидкой. Остальные агрегаты по Nullable-столбцу пропускают <code>NULL</code> и работают по известным значениям.</p>
+  <figure class="code"><figcaption><span>Четыре показателя</span><span>скидки 0, 10 и NULL</span></figcaption><pre>SELECT count() AS rows,
+       count(discount) AS known,
+       sum(discount) AS total,
+       avg(discount) AS mean
 FROM sandbox.null_lesson
 SETTINGS aggregate_functions_null_for_empty = 0;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/06-aggregates.png" alt="Агрегаты по скидкам 0, 10 и NULL: count() 3, count(discount) 2, sum 10, avg 5"><figcaption>rows = 3; known = 2; total = 10; mean = 5. Среднее здесь (0 + 10) / 2.</figcaption></figure>
-    <p><code>aggregate_functions_null_for_empty=0</code> отключает настройку, которая автоматически добавляет поведение «вернуть NULL для пустого набора» к агрегатным функциям. Фиксируем её, чтобы сравнение ниже не зависело от профиля сервера. Тип Nullable у аргумента продолжает влиять на результат.</p>
-    <h3>Полностью NULL-набор и отсутствие строк</h3>
-    <p>В первом случае строка есть, но известного числа нет. Во втором нет даже строки. Выполните тот же запрос, сначала добавив перед SETTINGS <code>WHERE id = 3</code>, затем заменив условие на <code>WHERE id &gt; 3</code>.</p>
-    <div class="table-scroll"><table class="null-table"><thead><tr><th>Вход discount</th><th>count()</th><th>count(discount)</th><th>sum(discount)</th><th>avg(discount)</th></tr></thead><tbody>
-      <tr><td>0, 10, NULL — все строки</td><td>3</td><td>2</td><td>10</td><td>5</td></tr><tr><td>NULL — только id 3</td><td>1</td><td>0</td><td>NULL</td><td>NULL</td></tr><tr><td>Нет строк — id &gt; 3</td><td>0</td><td>0</td><td>NULL</td><td>NULL</td></tr>
-    </tbody></table></div>
-    <p>На версии 26.8.36.3 с этим Nullable-столбцом обе функции возвращают NULL, если ни одного известного значения не поступило. Это не правило для любого типа аргумента. Для обычного <code>qty UInt8</code> на пустом входе <code>sum(qty)</code> возвращает 0, а <code>avg(qty)</code> — <code>nan</code> («не число», числовое среднее не определено):</p>
-    <figure class="code"><figcaption><span>SQL</span><span>пустой набор обычного числового типа</span></figcaption><pre>SELECT count(), count(qty), sum(qty), avg(qty)
-FROM sandbox.null_insert WHERE id &gt; 10
-SETTINGS aggregate_functions_null_for_empty = 0;
--- 0, 0, 0, nan</pre></figure>
-    <p class="check">Для отчёта теперь можно отличить «нет товаров» от «товары есть, но скидки неизвестны»: сравните count() и count(discount). Затем решите, что делать с отсутствующими значениями при выводе результата.</p>
+  <figure class="shot"><img loading="lazy" src="assets/06-aggregates.png" alt="Play UI: rows 3, known 2, total 10, mean 5"><figcaption>Число строк, полнота и агрегаты по известным скидкам</figcaption></figure>
+  <p>Результат <code>rows = 3</code> сообщает объём набора. <code>known = 2</code> сообщает полноту скидок. Сумма 10 и среднее 5 рассчитаны по значениям 0 и 10. Значение <code>NULL</code> не стало нулём и не вошло в знаменатель.</p>
+  <div class="report-compare" role="img" aria-label="Сравнение двух средних скидок"><div><b>Среднее по известным</b><code>avg(discount)</code><strong>5</strong><small>(0 + 10) / 2</small></div><div><b>Среднее с допущением</b><code>avg(ifNull(discount, 0))</code><strong>3,333…</strong><small>(0 + 10 + 0) / 3</small></div></div>
+  <p>Оба числа вычислены корректно, но отвечают на разные вопросы. Первое описывает известные скидки. Второе использует предположение о неизвестной строке. Поэтому рядом с агрегатом нужно показывать число строк и число известных значений.</p>
+  <details class="more"><summary>Полностью NULL-набор и набор без строк</summary><p>Если отбор оставил одну строку с <code>discount = NULL</code>, то <code>count() = 1</code>, <code>count(discount) = 0</code>, а <code>sum</code> и <code>avg</code> возвращают NULL при указанной настройке. Если строк нет, первые два результата равны 0. Эти случаи различаются по <code>count()</code>.</p></details>
+  <p>Различие средних подводит к функциям замены. Их результат следует подписывать как принятое правило расчёта.</p>
 
-    <h2 id="s7"><span class="sec">§7</span>Замена должна отвечать задаче</h2>
-    <p class="purpose"><b>Зачем этот шаг</b>Научимся выводить запасное значение, не выдавая предположение за исходный факт.</p>
-    <h3>Показать расчёт при условии, что неизвестная скидка равна нулю</h3>
-    <p>Предположим, для предварительного расчёта требуется полная цена, пока скидка не согласована. <code>ifNull(x, replacement)</code> возвращает x, если это не NULL, иначе replacement. Используем её в выражении, сохранив исходный discount рядом. Это допущение для расчёта, не изменение данных таблицы.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>исходное значение и принятое допущение</span></figcaption><pre>SELECT id, discount, ifNull(discount, 0) AS assumed,
+  <h2 id="s8"><span class="sec">§8</span>Подстановка как допущение</h2>
+  <p><code>ifNull(x, replacement)</code> возвращает замену при <code>NULL</code>. Исходный столбец не меняется: подстановка действует только внутри выражения запроса.</p>
+  <p>Для предварительной оценки примем неизвестную скидку за 0. В ответе оставим исходное значение рядом с допущением, чтобы происхождение цены было видно.</p>
+  <figure class="code"><figcaption><span>Предварительная цена</span><span>исходное и подставленное значение</span></figcaption><pre>SELECT id, discount,
+       ifNull(discount, 0) AS assumed,
        price * (100 - ifNull(discount, 0)) / 100 AS estimated
-FROM sandbox.null_lesson ORDER BY id;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/07-ifnull.png" alt="Исходные скидки 0, 10, NULL; после ifNull — 0, 10, 0; предварительные цены — 100, 90, 100"><figcaption>У id 3 исходная скидка осталась NULL. Цена 100 получена при явно принятом допущении; это не доказательство нулевой скидки.</figcaption></figure>
-    <p>Такая замена меняет и знаменатель среднего. Проверьте её отдельно:</p>
-    <figure class="code"><figcaption><span>SQL</span><span>два разных вопроса к данным</span></figcaption><pre>SELECT avg(discount) AS known_mean,
-       avg(ifNull(discount, 0)) AS assumed_mean
 FROM sandbox.null_lesson
-SETTINGS aggregate_functions_null_for_empty = 0;
--- 5, 3.3333333333333335</pre></figure>
-    <p>5 % — среднее среди двух известных скидок, включая известный ноль. 3,333… % — среднее по трём товарам <em>при предположении</em>, что неизвестная скидка равна нулю. Настоящее среднее по всем товарам из этих данных пока неизвестно.</p>
-    <h3>Выбрать подпись и обработать пустую строку</h3>
-    <p>Для подписи можно проверить несколько источников по приоритету. <code>coalesce(a, b, …)</code> выбирает первый аргумент, который не NULL. Аргументы должны иметь совместимые типы; здесь все они текстовые. Пустую строку функция не пропускает — для неё это известное значение.</p>
-    <p>Допустим, правило отображения считает пустую подпись отсутствующей. Тогда нормализуем данные: приведём оба обозначения отсутствия к NULL. <code>nullIf(x, y)</code> возвращает NULL, когда x равен y, иначе сохраняет x. Поэтому <code>nullIf(label, '')</code> превращает только пустую строку в NULL.</p>
-    <figure class="code"><figcaption><span>SQL</span><span>один запасной текст; при необходимости источников может быть больше</span></figcaption><pre>SELECT id, label,
+ORDER BY id;</pre></figure>
+  <figure class="shot"><img loading="lazy" src="assets/07-ifnull.png" alt="Play UI: исходные скидки 0, 10, NULL; assumed 0, 10, 0; цены 100, 90, 100"><figcaption>Предварительные цены после явной подстановки нулевой скидки</figcaption></figure>
+  <p>Для id 3 исходная скидка осталась <code>NULL</code>, а <code>assumed</code> стало 0. Цена 100 следует из принятого допущения. Она не доказывает, что фактическая скидка равна нулю.</p>
+  <p><code>coalesce(a, b, c)</code> выбирает первое значение, которое не равно <code>NULL</code>. Пустая строка считается известным значением, поэтому её обработка требует отдельного правила.</p>
+
+  <h2 id="s9"><span class="sec">§9</span>Пустая строка и нормализация</h2>
+  <p>Для подписи товара пустая строка и <code>NULL</code> могут означать одно состояние интерфейса — подпись отсутствует. Такое объединение является правилом задачи. Сначала пустую строку преобразуют в <code>NULL</code> через <code>nullIf</code>, затем выбирают запасной текст через <code>coalesce</code>.</p>
+  <figure class="code"><figcaption><span>Нормализация подписи</span><span>nullIf и coalesce</span></figcaption><pre>SELECT id, label,
        coalesce(label, 'без подписи') AS caption,
        coalesce(nullIf(label, ''), 'без подписи') AS normalized
-FROM sandbox.null_lesson ORDER BY id;</pre></figure>
-    <figure class="shot"><img loading="lazy" src="assets/08-labels.png" alt="Пустая подпись остаётся пустой после coalesce, но после nullIf и coalesce становится без подписи; sale сохраняется; NULL заменяется"><figcaption>У id 1 caption — пустая строка, normalized — «без подписи». У id 2 оба результата — sale. У id 3 оба — «без подписи».</figcaption></figure>
-    <p>Здесь nullIf меняет обозначение отсутствия перед выбором запасной подписи. Переносить этот приём на скидку без основания нельзя: <code>nullIf(discount, 0)</code> превратит настоящий ноль строки 1 в NULL, и отчёт потеряет известный факт.</p>
-    <p class="check">Вы можете объяснить каждую замену правилом задачи: предварительная цена, запасная подпись или нормализация входа. Если такого правила нет, сохраните NULL и покажите отсутствие сведений.</p>
-
-    <h2 id="s8"><span class="sec">§8</span>Частые ошибки</h2>
-    <details class="err"><summary>После перезапуска таблицы есть, а строки исчезли</summary><p>В опыте использован движок Memory. Снова подготовьте данные на своём стенде; повторное CREATE TABLE для существующей таблицы даст ошибку. Не перезапускайте общий сервер ради опыта. Постоянное хранение и устройство CREATE TABLE — следующая глава.</p></details>
-    <details class="err"><summary>Таблица null_lesson уже существует</summary><p>Подготовка рассчитана на одно выполнение. Сначала посмотрите <code>SELECT * FROM sandbox.null_lesson ORDER BY id</code>. Не запускайте INSERT повторно, если три строки уже есть: Memory не проверяет уникальность id, и повторы изменят агрегаты. Для нового опыта выберите другие собственные имена таблиц и замените их во всех запросах.</p></details>
-    <details class="err"><summary>Поиск NULL вернул ноль строк</summary><p>Проверьте условие: <code>= NULL</code> не проверяет отсутствие. Используйте <code>IS NULL</code>. Если и оно не нашло строки, посмотрите сохранённые значения: при загрузке в обычный тип отметка могла быть заменена. После такой замены восстановить причину по одному нулю нельзя.</p></details>
-    <details class="err"><summary>NULL не принят при вставке или заменён текстом</summary><p>Сначала проверьте тип через <code>DESCRIBE sandbox.null_insert</code>, затем способ вставки и настройки из <a href="#s4">§4</a>. Нельзя исправить это универсальной командой «включить замену»: сначала решите, допустима ли потеря отметки отсутствия.</p></details>
-    <details class="err"><summary>coalesce не подставил текст в пустую подпись</summary><p>Проверьте <code>length(label)</code> и <code>isNull(label)</code>. Длина 0 при isNull = 0 означает пустую строку, не NULL. Применять <code>nullIf(label, '')</code> нужно только при согласованном правиле, что пустая подпись считается отсутствующей.</p></details>
-    <details class="err"><summary>Среднее выглядит точным, но часть скидок неизвестна</summary><p>Показывайте рядом count() и count(discount). Не называйте среднее по известным значениям средним по всему каталогу, а результат с подставленными нулями — измеренным фактом. Проверьте также, не вставлены ли строки опыта повторно.</p></details>
-
-    <h2 id="s9"><span class="sec">§9</span>Проверьте себя</h2>
-    <details><summary>После загрузки city = «не указан». Можно ли утверждать, что город был пропущен?</summary><p>Нет. Такой текст мог прийти явно, как в строке 3, или появиться из DEFAULT, как в строке 1. Если происхождение важно, при загрузке нужен дополнительный признак; одно сохранённое значение его не содержит.</p></details>
-    <details><summary>Для скидок 0, 10 и NULL запрос с условием discount != 10 найдёт строки 1 и 3?</summary><p>Только строку 1. Для строки 3 сравнение вернёт NULL, и WHERE её не пропустит. Если нужны и неизвестные значения, добавьте <code>OR discount IS NULL</code>. Так запрос включает неизвестные скидки как отдельную категорию.</p></details>
-    <details><summary>Отчёт показал count() = 1, count(discount) = 0, sum(discount) = NULL. Нет ли в нём противоречия?</summary><p>Нет: строка есть, известной скидки нет. Это полностью NULL-набор. Если бы строк не было, count() вернул бы 0. Число строк и число известных значений отвечают на разные вопросы.</p></details>
-    <details><summary>Можно ли nullIf(discount, 0) использовать для «очистки пустых скидок»?</summary><p>В нашей модели нельзя: ноль означает известную скидку 0 %. nullIf превратит этот факт в отсутствие значения. Для устаревшего источника, где 0 специально кодировал неизвестность, такое преобразование могло бы быть оправдано, но это уже другой договор о данных.</p></details>
-    <h3>Самостоятельная задача: предварительный отчёт</h3>
-    <p>По неизменённым трём строкам <code>sandbox.null_lesson</code> подготовьте два запроса:</p>
-    <ol><li>Найдите товары, для которых исходная формула цены не даёт числа. Выведите id, price и discount без замены NULL.</li><li>Выведите число строк, число известных скидок и сумму скидок. Затем отдельно посчитайте среднюю скидку, если для предварительной оценки неизвестную принять за 0. В подписи результата укажите допущение.</li></ol>
-    <details class="more"><summary>Разбор решения и контрольный результат</summary>
-      <figure class="code"><figcaption><span>SQL</span><span>исходные данные сохраняем</span></figcaption><pre>SELECT id, price, discount FROM sandbox.null_lesson
-WHERE discount IS NULL ORDER BY id;
--- 3, 100, NULL
-
-SELECT count() AS rows, count(discount) AS known,
-       sum(discount) AS total
 FROM sandbox.null_lesson
-SETTINGS aggregate_functions_null_for_empty = 0;
--- 3, 2, 10
+ORDER BY id;</pre></figure>
+  <figure class="shot"><img loading="lazy" src="assets/08-labels.png" alt="Play UI: пустая строка сохраняется в caption, но становится без подписи в normalized; sale сохраняется; NULL заменяется"><figcaption>Результат замены NULL и нормализации пустой строки</figcaption></figure>
+  <p>У id 1 функция <code>coalesce</code> сохранила пустую строку. После <code>nullIf(label, '')</code> результатом стало <code>'без подписи'</code>. У id 2 текст <code>sale</code> сохранился. У id 3 запасной текст заменил исходный <code>NULL</code>.</p>
+  <p>Такое правило нельзя механически переносить на скидку. Ноль там является известным фактом. Преобразование <code>nullIf(discount, 0)</code> уничтожило бы различие, ради которого введён Nullable.</p>
 
-SELECT avg(ifNull(discount, 0)) AS mean_assuming_zero
-FROM sandbox.null_lesson
-SETTINGS aggregate_functions_null_for_empty = 0;
--- 3.3333333333333335</pre></figure>
-      <p>Первый запрос находит строку, для которой нет исходного значения скидки. Во втором ноль учитывается как известное значение. Последний запрос меняет только выражение расчёта, не столбец; подпись отчёта должна сообщать «неизвестные скидки приняты за 0».</p>
-    </details>
+  <h2 id="s10"><span class="sec">§10</span>Выбор модели отсутствия</h2>
+  <p>Хранение <code>NULL</code> оправдано, когда отсутствие значения участвует в логике запросов. Значение-маркер подходит только при чётком договоре и отсутствии конфликта с настоящими данными. Дополнительный столбец нужен, если требуется сохранить причину или происхождение.</p>
+  <div class="table-scroll"><table class="decision-table"><thead><tr><th>Требование</th><th>Представление</th><th>Что сохраняется</th><th>Риск</th></tr></thead><tbody><tr><td>скидка пока неизвестна</td><td><code>Nullable(UInt8)</code></td><td>различие между 0 и отсутствием</td><td>нужно учитывать трёхзначную логику</td></tr><tr><td>город подставляется при пропуске</td><td><code>String DEFAULT 'не указан'</code></td><td>готовое значение для строки</td><td>происхождение текста теряется</td></tr><tr><td>нужна причина отсутствия</td><td><code>Nullable(T)</code> + <code>missing_reason</code></td><td>состояние и его классификация</td><td>два столбца должны быть согласованы</td></tr><tr><td>пустая подпись считается отсутствием</td><td><code>nullIf(label, '')</code> при загрузке или чтении</td><td>единое обозначение</td><td>правило нельзя применять к значимому пустому тексту</td></tr></tbody></table></div>
+  <p>Выбор определяется смыслом поля и вопросами отчёта. После этого стоимость модели проверяют измерением на рабочих данных. Проект фиксирует допустимые состояния, способ загрузки, поведение агрегатов и подпись допущений.</p>
 
-    <h2 id="s10"><span class="sec">§10</span>Краткая шпаргалка</h2>
-    <div class="table-scroll"><table><thead><tr><th>Задача</th><th>Запись</th><th>Проверка смысла</th></tr></thead><tbody>
-      <tr><td>Хранить неизвестное число</td><td><code>Nullable(UInt8)</code></td><td>Ноль остаётся отдельным известным значением.</td></tr>
-      <tr><td>Заполнить пропуск при вставке</td><td><code>city String DEFAULT 'не указан'</code></td><td>Способ вставки и настройки должны применять DEFAULT.</td></tr>
-      <tr><td>Найти отсутствие</td><td><code>x IS NULL</code></td><td>Не <code>x = NULL</code>.</td></tr>
-      <tr><td>Оценить полноту</td><td><code>count()</code>, <code>count(x)</code></td><td>Все строки и известные значения.</td></tr>
-      <tr><td>Подставить одну замену</td><td><code>ifNull(x, replacement)</code></td><td>Замена — явно обоснованное правило.</td></tr>
-      <tr><td>Выбрать первый известный источник</td><td><code>coalesce(a, b, c)</code></td><td>Пустая строка не пропускается.</td></tr>
-      <tr><td>Превратить специальную метку в NULL</td><td><code>nullIf(x, marker)</code></td><td>marker не должен быть значимым фактом.</td></tr>
-    </tbody></table></div>
-    <details class="more"><summary>Справка: missing и null при переносе из документов</summary><p>Отсутствующее поле документа и поле со значением null могут означать разные состояния. В строке ClickHouse столбец существует всегда. Загрузчик должен явно решить, как представить каждое состояние: одним NULL, разными признаками или другим соглашением. Их объединение не является обязательным свойством переноса.</p></details>
-    <details class="more"><summary>Воспроизводимость и источники</summary><p>Все численные результаты и примеры ошибок проверены на отдельном ClickHouse 26.8.36.3, UTC. <a href="assets/setup.sql">Подготовка таблиц</a>; <a href="assets/verified-results.json">запросы, фактический вывод и ошибки</a>. В сохранённом выводе TSV NULL обозначен <code>\N</code>, пустая строка — пустым полем. Условия запуска и дополнительные проверки находятся в <a href="assets/CHECKS.md">протоколе главы</a>.</p><ul><li><a href="https://clickhouse.com/docs/sql-reference/data-types/nullable">Nullable</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/insert-into">INSERT INTO</a></li><li><a href="https://clickhouse.com/docs/operations/settings/formats">Настройки форматов</a></li><li><a href="https://clickhouse.com/docs/sql-reference/aggregate-functions#null-processing">Обработка NULL в агрегатных функциях</a></li><li><a href="https://clickhouse.com/docs/sql-reference/functions/functions-for-nulls">Функции для NULL</a></li></ul></details>
-    <p>Дальше — устройство CREATE TABLE и движки хранения. Здесь достаточно уметь проследить путь: что передал клиент → что сохранено → какие строки и значения участвовали в расчёте.</p>
-    <div class="pager"><a href="../12-tipy/index.html">← 1.2 Типы данных</a><a href="../14-create-table/index.html">1.4 CREATE TABLE и движок →</a></div>
-    <div class="colophon"><span>Глава 1.3 · Пустое значение · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
-  </main>
-</div></div>
-<script src="../../book.js"></script>
-</body>
-</html>
+  <h2 id="s11"><span class="sec">§11</span>Самостоятельное исследование</h2>
+  <p>По трём строкам <code>sandbox.null_lesson</code> подготовьте отчёт, который отделяет измеренные значения от предположений.</p>
+  <ol class="steps"><li>найдите строки, где исходная формула цены возвращает <code>NULL</code>;</li><li>выведите число строк, число известных скидок, сумму и среднее по известным;</li><li>отдельно вычислите среднее при допущении «неизвестная скидка равна 0»;</li><li>для подписи объедините пустую строку и <code>NULL</code> в текст <code>'без подписи'</code>;</li><li>рядом с каждым результатом запишите, какие строки вошли в расчёт.</li></ol>
+  <details><summary>Контрольные результаты</summary><p>Неизвестная цена относится к id 3. Показатели по скидкам: три строки, два известных значения, сумма 10, среднее 5. Среднее с подставленным нулём равно <code>3.3333333333333335</code>. Нормализованные подписи: <code>без подписи</code>, <code>sale</code>, <code>без подписи</code>.</p></details>
+  <details><summary>Проверка условий</summary><p><code>discount != 10</code> возвращает только id 1. Строка id 3 даёт неизвестный результат сравнения. Условие <code>discount != 10 OR discount IS NULL</code> возвращает id 1 и 3.</p></details>
+  <p>Решение считается полным, когда каждое число связано с составом строк и правилом обработки неизвестности. Термины главы закреплены в итоговой карте.</p>
+
+  <h2 id="s12"><span class="sec">§12</span>Глоссарий отсутствующих значений</h2>
+  <p>Карта связывает состояние входа, представление столбца и поведение запроса. Для каждого термина указан результат на данных главы.</p>
+  <figure class="pic"><div class="term-grid glossary"><article class="term-card gl"><h3>NULL</h3><p>Отметка отсутствующего известного значения.</p><p><b>Пример:</b> скидка id 3.</p><div class="term-card__demo"><span>нет сведений</span>→<span>NULL</span></div></article><article class="term-card gl"><h3>Nullable(T)</h3><p>Тип T вместе с возможностью хранить NULL.</p><p><b>Пример:</b> <code>Nullable(UInt8)</code>.</p><div class="term-card__demo"><span>0</span><span>10</span><span>NULL</span></div></article><article class="term-card gl"><h3>Маска NULL</h3><p>Служебные отметки наличия значения по строкам.</p><p><b>Пример:</b> <code>0, 0, 1</code>.</p><div class="term-card__demo"><span>данные</span>+<span>маска</span></div></article><article class="term-card gl"><h3>DEFAULT</h3><p>Выражение столбца для пропущенного входного значения.</p><p><b>Пример:</b> <code>'не указан'</code>.</p><div class="term-card__demo"><span>пропуск</span>→<span>текст</span></div></article><article class="term-card gl"><h3>Трёхзначная логика</h3><p>Результаты условия: истина, ложь и неизвестность.</p><p><b>Пример:</b> <code>1, 0, NULL</code>.</p><div class="term-card__demo"><span>WHERE</span>→<span>только 1</span></div></article><article class="term-card gl"><h3>Полнота</h3><p>Доля строк, где требуемое значение известно.</p><p><b>Пример:</b> 2 известные скидки из 3.</p><div class="term-card__demo"><span>count()</span>↔<span>count(x)</span></div></article><article class="term-card gl"><h3>ifNull</h3><p>Замена NULL внутри выражения запроса.</p><p><b>Пример:</b> неизвестная скидка принята за 0.</p><div class="term-card__demo"><span>NULL</span>→<span>0</span></div></article><article class="term-card gl"><h3>nullIf и coalesce</h3><p>Нормализация маркера и выбор первого известного значения.</p><p><b>Пример:</b> пустая подпись → «без подписи».</p><div class="term-card__demo"><span>''</span>→<span>NULL</span>→<span>текст</span></div></article></div><figcaption>Путь от отсутствующего входного значения к результату запроса</figcaption></figure>
+  <p>Итоговый маршрут завершён: предметная область определила состояние, тип сохранил его, выражения распространили неизвестность, фильтр и агрегаты изменили состав расчёта, а явная подстановка создала отдельное допущение. Эти решения готовы для описания постоянной таблицы.</p>
+  <details class="more"><summary>Воспроизводимость и источники</summary><p>Результаты проверены на ClickHouse 26.8.36.3, UTC. Таблицы используют движок Memory и исчезают после перезапуска. <a href="assets/setup.sql">Подготовка</a>, <a href="assets/verified-results.json">проверенные результаты</a> и <a href="assets/CHECKS.md">протокол проверки</a> сохранены рядом с главой.</p><ul><li><a href="https://clickhouse.com/docs/sql-reference/data-types/nullable">Nullable</a></li><li><a href="https://clickhouse.com/docs/sql-reference/functions/functions-for-nulls">Функции для NULL</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/insert-into">INSERT INTO</a></li><li><a href="https://clickhouse.com/docs/sql-reference/aggregate-functions#null-processing">Обработка NULL агрегатами</a></li></ul></details>
+  <div class="pager"><a href="../12-tipy/index.html">← 1.2 Типы данных</a><a href="../14-create-table/index.html">1.4 CREATE TABLE и движок →</a></div>
+  <div class="colophon"><span>Глава 1.3 · Когда значение неизвестно · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
+</main></div></div>
+<script>
+(()=>{const cases={discountOmitted:{source:'Вход: столбец discount отсутствует',rule:'Правило: значение типа Nullable(UInt8) по умолчанию.',boundary:'Результат не сообщает причину отсутствия скидки.',result:'Сохранено: NULL',effect:'Вычисления со скидкой пока не дадут цену.',before:'пропуск',middle:'Nullable default',after:'NULL'},cityOmitted:{source:'Вход: столбец city отсутствует',rule:"Правило: DEFAULT 'не указан' у столбца.",boundary:'По строке нельзя отличить подстановку от явного текста.',result:"Сохранено: 'не указан'",effect:'Город доступен как строка, происхождение не сохранено.',before:'пропуск',middle:'column DEFAULT',after:"'не указан'"},empty:{source:"Вход: city = ''",rule:'Правило: явное значение сохраняется без DEFAULT.',boundary:'Пустая строка имеет длину 0 и отличается от NULL.',result:"Сохранено: ''",effect:'coalesce считает пустую строку известной.',before:"''",middle:'String',after:"''"},zero:{source:'Вход: discount = 0',rule:'Правило: ноль входит в UInt8 внутри Nullable.',boundary:'Маска NULL равна 0: значение известно.',result:'Сохранено: 0',effect:'Цена вычисляется, count(discount) учитывает строку.',before:'0',middle:'Nullable(UInt8)',after:'0'},nullCity:{source:'Вход: city = NULL',rule:'Правило: String не допускает состояние NULL.',boundary:'При разрешённой замене формат может применить DEFAULT.',result:'Строгий режим: TYPE_MISMATCH',effect:'Замена на DEFAULT уничтожит отметку отсутствия.',before:'NULL',middle:'String',after:'ошибка'}};const buttons=document.querySelectorAll('[data-input-case]');const map={'discount-omitted':'discountOmitted','city-omitted':'cityOmitted',empty:'empty',zero:'zero','null-city':'nullCity'};const ids=['source','rule','boundary','result','effect','before','middle','after'];buttons.forEach(button=>button.addEventListener('click',()=>{buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));const state=cases[map[button.dataset.inputCase]];ids.forEach(id=>document.querySelector(`#input-${id}`).textContent=state[id])}))})();
+</script><script src="../../book.js"></script></body></html>
