@@ -1,318 +1,112 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1C1A24">
-  <title>0.1 Стенд: Docker и базы · Справочник по ClickHouse</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../styles.css">
-  <script>
-    (function () {
-      var os = null;
-      try { os = localStorage.getItem('clickhouse-book-os'); } catch (e) {}
-      if (!os) {
-        var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-        os = /win/i.test(p) ? 'win' : /mac|iphone|ipad/i.test(p) ? 'mac' : 'linux';
-      }
-      document.documentElement.dataset.os = os;
-    })();
-  </script>
-  <style>
-    .stand-flow { margin: 22px 0; padding: 18px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); }
-    .stand-flow ol { margin: 0; padding: 0; list-style: none; }
-    .stand-flow li { padding: 12px 14px; border: 2px solid var(--rule); background: var(--leaf-pale); }
-    .stand-flow li + li::before { content: "↓"; display: block; margin: -8px 0 6px; color: var(--leaf); font-size: 24px; }
-    .stand-flow li + li { margin-top: 12px; }
-    .stand-flow li b, .stand-flow li small { display: block; }
-    .stand-flow li small { font-size: 14px; }
-    .stand-flow figcaption { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
-    .stand-danger { padding: 14px 16px; border: 3px solid var(--clay); background: var(--clay-pale); margin: 20px 0; }
-    .stand-danger > :first-child { margin-top: 0; }
-    .stand-danger > :last-child { margin-bottom: 0; }
-    .stand-result { padding: 12px 16px; border-left: 4px solid var(--leaf); }
-    .stand-result code, .stand-flow code { overflow-wrap: anywhere; }
-    .stand-glossary dt { margin-top: 12px; font-weight: 700; }
-    .stand-glossary dd { margin-left: 0; }
-    @media (max-width: 600px) {
-      .stand-flow { padding: 12px; }
-      .stand-flow li { padding: 10px; }
-      .leaf .gist__cards { grid-template-columns: 1fr; }
-      .leaf .cheat { grid-template-columns: minmax(0, 1fr); }
-    }
-  </style>
-</head>
-<body>
-  <div class="book"><div class="book__body">
-    <div class="spine"><span>Модуль 0 · Рабочее место</span></div>
-    <main class="leaf">
-      <div class="running">
-        <p class="eyebrow"><a href="../../index.html" style="text-decoration:none;color:inherit">Справочник по ClickHouse</a> · модуль 0 · рабочее место</p>
-        <p class="running__folio">Глава 0.1</p>
-      </div>
-      <header class="chapter-head">
-        <span class="chapter-num">0.1</span>
-        <h1>Стенд:<br>Docker и базы</h1>
-        <p class="lead">Чтобы выполнять примеры книги, нужен работающий сервер с таблицами для упражнений. Подготовим его на вашем компьютере и проверим ответ сервера отдельно от результата загрузки данных.</p>
-      </header>
-      <dl class="passport">
-        <div><dt>Категория</dt><dd>Подготовка рабочего места</dd></div>
-        <div><dt>Уровень</dt><dd>Первое знакомство со стендом</dd></div>
-        <div><dt>Результат</dt><dd>Сервер отвечает, семь таблиц стенда проверены</dd></div>
-        <div><dt>Понадобится</dt><dd>Интернет, Docker с Compose, браузер и терминал</dd></div>
-      </dl>
-      <section class="gist" aria-label="Маршрут подготовки">
-        <p class="gist__head">Суть за две минуты</p>
-        <div class="gist__cards">
-          <div><b data-n="1">Подготовить</b><p>Проверить Docker и скачать описание стенда. Сам сервер Docker получит при запуске.</p></div>
-          <div><b data-n="2">Дождаться</b><p>Запущенный сервер ещё не означает загруженные таблицы. Для них есть отдельный загрузчик.</p></div>
-          <div><b data-n="3">Подтвердить</b><p>Сопоставить журнал, состояние контейнеров и результат запроса. Эти признаки определяют следующий шаг.</p></div>
-        </div>
-        <ol class="route" aria-label="Шаги главы">
-          <li><a href="#s3"><b>Docker</b><small>проверить</small></a></li>
-          <li><a href="#s4"><b>Файлы</b><small>скачать</small></a></li>
-          <li><a href="#s5"><b>Запуск</b><small>дождаться данных</small></a></li>
-          <li><a href="#s7"><b>Ответ</b><small>проверить</small></a></li>
-          <li><a href="#s10"><b>Остановка</b><small>сохранить работу</small></a></li>
-        </ol>
-      </section>
-      <nav class="contents"><b>В этой главе</b><ol>
-        <li><a href="#s1">Что готовим и что скачиваем</a></li>
-        <li><a href="#s2">Что запускает стенд</a></li>
-        <li><a href="#s3">Проверка Docker</a></li>
-        <li><a href="#s4">Папка для команд</a></li>
-        <li><a href="#s5">Запуск и ожидание загрузки</a></li>
-        <li><a href="#s7">Проверка сервера и таблиц</a></li>
-        <li><a href="#s10">Остановка, сброс и удаление данных</a></li>
-        <li><a href="#s12">Частые ошибки</a></li>
-        <li><a href="#s13">Самопроверка и самостоятельная задача</a></li>
-        <li><a href="#s14">Шпаргалка</a></li>
-      </ol></nav>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1C1A24">
+<title>0.1 Запуск и проверка стенда · Справочник по ClickHouse</title><link rel="stylesheet" href="../../styles.css">
+<script>(()=>{let o;try{o=localStorage.getItem('clickhouse-book-os')}catch(e){}if(!o){const p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';o=/win/i.test(p)?'win':/mac|iphone|ipad/i.test(p)?'mac':'linux'}document.documentElement.dataset.os=o})();</script>
+<style>
+.bridge{margin-top:26px;padding-top:16px;border-top:1px solid var(--rule);font-weight:600}.result-box{margin:18px 0;border:2px solid var(--ink);background:var(--page);padding:14px 16px}.result-box b{display:block;margin-bottom:5px}.result-box p{margin:0}.architecture{display:grid;grid-template-columns:1fr 32px 1fr 32px 1fr;gap:8px;align-items:stretch}.architecture__node{border:1px solid var(--rule);padding:14px;background:var(--page)}.architecture__node b{display:block;margin-bottom:7px}.architecture__node p{margin:8px 0 0;color:var(--ink-soft);font-size:13px}.architecture__arrow{align-self:center;text-align:center;font-size:22px}.architecture__volume{grid-column:3/6;border:1px dashed var(--ink);padding:11px 14px;background:var(--paper)}
+.proofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.proof{border:1px solid var(--rule);padding:14px;box-shadow:inset 0 -4px 0 var(--accent)}.proof b,.proof code{display:block;margin-bottom:7px}.proof p{margin:0;color:var(--ink-soft);font-size:13px}.state-lab{margin:26px 0;border:2px solid var(--ink);background:var(--page)}.state-lab__controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid var(--ink)}.state-lab button{appearance:none;border:0;border-right:1px solid var(--rule);padding:13px 8px;background:transparent;color:var(--ink);font:700 13px/1.3 var(--body);cursor:pointer}.state-lab button:last-child{border-right:0}.state-lab button[aria-pressed="true"]{background:var(--ink);color:var(--page)}.state-lab__body{padding:18px}.state-lab__title{margin:0 0 7px;font:700 22px/1.25 var(--display)}.state-lab__copy{margin:0 0 16px;color:var(--ink-soft)}.state-lab__grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.state-card{border:1px solid var(--rule);padding:14px}.state-card b,.state-card code{display:block;margin-bottom:6px}.state-card code{white-space:pre-wrap}.state-lab__action{margin:15px 0 0;padding-top:14px;border-top:1px solid var(--rule);font-weight:600}
+.lifecycle{width:100%;border-collapse:collapse;margin:20px 0}.lifecycle th,.lifecycle td{text-align:left;padding:10px;border-bottom:1px solid var(--rule)}.lifecycle th{font-size:12px;text-transform:uppercase}.danger{margin:20px 0;border:3px solid #8E3B31;background:#FFF3EF;padding:16px}.danger b{display:block;margin-bottom:7px}.glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 0}.glossary-grid>div{border:1px solid var(--rule);padding:14px}.glossary-grid dt{font-weight:700;margin-bottom:6px}.glossary-grid dd{margin:0}.glossary-demo{display:block;margin-top:8px;padding:7px;background:var(--paper);font:12px/1.35 var(--mono)}
+@media(max-width:760px){.architecture{grid-template-columns:1fr}.architecture__arrow{transform:rotate(90deg)}.architecture__volume{grid-column:auto}.state-lab__controls{grid-template-columns:1fr 1fr}.state-lab button{border-bottom:1px solid var(--rule)}.proofs{grid-template-columns:1fr}}@media(max-width:520px){.state-lab__controls,.state-lab__grid,.glossary-grid{grid-template-columns:1fr}.state-lab button{border-right:0}.lifecycle{font-size:12px}.lifecycle th,.lifecycle td{padding:8px 5px}.lifecycle th:nth-child(3),.lifecycle td:nth-child(3){display:none}}
+</style></head>
+<body><div class="book"><div class="book__body"><div class="spine"><span>Модуль 0 · Рабочее место</span></div><main class="leaf">
+<div class="running"><p class="eyebrow"><a href="../../index.html">Справочник по ClickHouse</a> · рабочее место</p><p class="running__folio">Глава 0.1</p></div>
+<header class="chapter-head"><span class="chapter-num">0.1</span><h1>Запуск и проверка стенда</h1><p class="lead">В этой главе локальный ClickHouse запускается в Docker. Готовность подтверждается тремя результатами: сервер отвечает, загрузчик завершился без ошибки, семь таблиц содержат контрольное число строк.</p></header>
+<dl class="passport"><div><dt>Результат</dt><dd>Работающий ClickHouse 26.8.36.3</dd></div><div><dt>Данные</dt><dd>13 499 546 строк в семи таблицах</dd></div><div><dt>Понадобится</dt><dd>Docker, браузер, терминал, интернет</dd></div></dl>
+<nav aria-label="Маршрут главы"><ol class="route"><li><a href="#system"><b>Устройство</b><small>сервер, seed, том</small></a></li><li><a href="#docker"><b>Docker</b><small>проверка движка</small></a></li><li><a href="#files"><b>Файлы</b><small>репозиторий</small></a></li><li><a href="#start"><b>Запуск</b><small>состояния</small></a></li><li><a href="#verify"><b>Проверка</b><small>Play UI и строки</small></a></li><li><a href="#lifecycle"><b>Завершение</b><small>stop, down, reset</small></a></li><li><a href="#diagnostics"><b>Диагностика</b><small>симптом и действие</small></a></li><li><a href="#summary"><b>Итог</b><small>задание и термины</small></a></li></ol></nav>
 
-      <h2 id="s1"><span class="sec">§1</span>Что готовим и что скачиваем</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Разделим программы, которые должны быть установлены, и файлы, которые достаточно распаковать.</p>
-      <p><b>Стенд</b> — сервер определённой версии, настройки его запуска и набор данных для упражнений. Здесь используется ClickHouse <code>26.8.36.3</code>. Исходные числа книги относятся к этому набору до изменений, внесённых упражнениями.</p>
-      <p>До запуска нужны <b>Docker</b> — средство запуска программ в контейнерах — и <b>Docker Compose</b> — его компонент, который собирает стенд по файлу <code>compose.yaml</code>. На Windows и macOS они входят в Docker Desktop; на Linux устанавливаются Docker Engine и плагин Compose. Установка ClickHouse непосредственно в систему не требуется.</p>
-      <p>Скачивать будем <a href="https://github.com/MaximBytecamp/clickhouse-practice">репозиторий clickhouse-practice</a>: папку проекта с <code>compose.yaml</code>, настройками и скриптами наполнения. В архиве нет готового сервера и миллионов строк: Docker скачает сервер отдельно, а скрипты создадут данные. Git нужен только для способа скачивания через <code>git clone</code>; для ZIP он не требуется.</p>
-      <details class="more" id="s11"><summary>Место на диске и время первого запуска</summary>
-        <p>Нужен запас места не только для архива: Docker хранит скачанные файлы сервера, файлы таблиц и временные файлы загрузки. Если свободного места мало, освободите его до запуска; маленький ZIP не показывает будущий размер стенда.</p>
-        <p>Первый запуск включает скачивание образа и вычисление данных. Его длительность зависит от сети, процессора, диска и ресурсов Docker. Если загрузка завершается ошибкой нехватки памяти или места, увеличение времени ожидания её не исправит: сначала устраните причину из журнала.</p>
-      </details>
+<h2 id="system"><span class="sec">§1</span>Состав стенда и границы готовности</h2>
+<p><strong>Стенд</strong> объединяет закреплённую версию сервера, настройки запуска и данные для примеров книги. Здесь используется ClickHouse <code>26.8.36.3</code>. Закреплённая версия сохраняет одинаковые планы, сообщения и контрольные числа.</p>
+<p>Docker запускает программы в контейнерах. Файл <code>compose.yaml</code> описывает два сервиса. <code>clickhouse</code> работает постоянно, а <code>seed</code> один раз создаёт базы и завершается.</p>
+<p>Схема показывает порядок запуска и место хранения данных. Проследите условие старта загрузчика и запись файлов в том.</p>
+<div class="scheme"><p class="scheme__title">Сервер, загрузчик и том стенда</p><div class="architecture"><div class="architecture__node"><b>Сервис clickhouse</b><code>course-clickhouse</code><p>Принимает запросы и остаётся запущенным.</p></div><div class="architecture__arrow">→</div><div class="architecture__node"><b>Healthcheck</b><code>SELECT 1 → 1</code><p>После ответа появляется healthy.</p></div><div class="architecture__arrow">→</div><div class="architecture__node"><b>Сервис seed</b><code>load.sh</code><p>Создаёт четыре базы и завершается.</p></div><div class="architecture__volume"><b>Том clickhouse-data</b> · файлы таблиц сохраняются после остановки или пересоздания контейнера.</div></div></div>
+<p>Статус <code>healthy</code> относится к серверу. Таблицы в этот момент могут ещё загружаться. Для данных требуется отдельное доказательство: <code>seed</code> завершился с кодом <code>0</code>, а контрольный запрос вернул семь ожидаемых строк.</p>
+<p class="bridge">Состав стенда определён. Перед скачиванием проекта проверим связь команды Docker с работающим движком.</p>
 
-      <h2 id="s2"><span class="sec">§2</span>Что запускает стенд</h2>
-      <p class="purpose"><b>Зачем это знать</b>После запуска один контейнер должен работать постоянно, а другой — завершиться. Завершение загрузчика с кодом 0 подтверждает выполнение его задачи.</p>
-      <p><b>Образ</b> — готовый шаблон с программой и необходимыми ей файлами. Из него Docker создаёт <b>контейнер</b> — отдельную среду выполнения программы. Контейнеры этого стенда рассчитаны на Linux. На Windows и macOS нужную среду обеспечивает Docker Desktop.</p>
-      <p>В <code>compose.yaml</code> постоянный сервер назван <code>clickhouse</code>, а загрузчик — <code>seed</code>. Это имена <b>сервисов</b>, по которым Compose выбирает часть стенда в командах. Контейнер сервера имеет другое имя — <code>course-clickhouse</code>. Файлы баз хранятся в <b>томе</b>: отдельном хранилище Docker, которое не исчезает при удалении контейнера.</p>
-      <p>Для проверки сервер выполняет <code>SELECT 1</code> — запрос, который возвращает число 1 без чтения таблиц. На схеме проследите две связи: когда загрузчику разрешено начать работу и где остаются записанные им данные.</p>
-      <figure class="pic stand-flow" aria-label="Зависимость загрузчика от сервера и путь данных в том">
-        <ol>
-          <li><b>Образ ClickHouse 26.8.36.3 → сервер <code>clickhouse</code></b><small>Контейнер <code>course-clickhouse</code> начинает принимать запросы. Проверка <code>SELECT 1</code> возвращает <code>1</code> → статус <code>healthy</code>.</small></li>
-          <li><b><code>healthy</code> → загрузчик <code>seed</code></b><small>Из того же образа запускается отдельный контейнер. Он передаёт серверу команды создания баз и заполнения таблиц.</small></li>
-          <li><b>Сервер → том <code>clickhouse-data</code></b><small>Файлы таблиц записаны отдельно от контейнеров. Загрузчик завершает работу, сервер остаётся запущенным.</small></li>
-        </ol>
-        <figcaption>Условие запуска seed и путь записи данных. Имя тома Docker дополняет именем проекта: обычно <code>clickhouse-practice_clickhouse-data</code>.</figcaption>
-      </figure>
-      <p>Стрелка от <code>healthy</code> к <code>seed</code> показывает условие запуска загрузчика. Последняя стрелка показывает, куда сервер записывает файлы. Статус <code>healthy</code> подтверждает только способность сервера выполнить короткий запрос. Данные в этот момент могут ещё вычисляться. Их готовность проверим по завершению <code>seed</code> и содержимому таблиц.</p>
-      <details class="simple"><summary>По-простому: оборудование и рабочие записи</summary>
-        <p>В мастерской оборудование устанавливают по инструкции, а рабочие записи держат в отдельном шкафу. Замена оборудования сама по себе не уничтожает записи; выбросить шкаф — другое действие.</p>
-        <p class="simple__map"><b>Что есть что:</b> инструкция с комплектом оборудования — образ; подготовленное рабочее место — контейнер; шкаф с записями — том. Граница аналогии: том не является резервной копией. Команды сервера могут менять его содержимое, а явное удаление тома уничтожает файлы.</p>
-      </details>
-      <p>Описание стенда определяет порядок запуска. Чтобы выполнить его на компьютере, сначала проверим Docker.</p>
-
-      <h2 id="s3"><span class="sec">§3</span>Проверка Docker</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>До скачивания стенда убедимся, что команда Docker доступна и её движок работает.</p>
-      <p data-os="win">Если Docker ещё не установлен, пройдите <a href="../01a-windows-wsl/index.html">главу 0.1а: Windows, Docker Desktop и WSL 2</a>. Затем запустите Docker Desktop и откройте PowerShell. Установку и исправление WSL здесь не повторяем.</p>
-      <p data-os="mac">Если Docker ещё не установлен, выберите сборку для своего процессора в <a href="https://docs.docker.com/desktop/setup/install/mac-install/">официальной инструкции Docker Desktop для Mac</a>: Apple Silicon или Intel. После установки запустите Docker Desktop и откройте приложение «Терминал».</p>
-      <p data-os="linux">Если Docker ещё не установлен, выберите свой дистрибутив в <a href="https://docs.docker.com/engine/install/">официальной инструкции Docker Engine</a> и установите также плагин Compose. Движок должен быть запущен, а у вашей учётной записи должно быть право выполнять команды Docker.</p>
-      <figure class="shot" data-os="win mac"><img src="../../shots/05-docker-engine-running.png" alt="Нижняя строка окна Docker Desktop: Engine running"><figcaption>Признак работающего движка — Engine running. Кадр с macOS; установку и окна Windows см. в 0.1а.</figcaption></figure>
-      <p>В терминале компьютера выполните две команды. Пока их можно выполнять из любой папки:</p>
-      <figure class="code"><figcaption><span>PowerShell / терминал</span><span>проверка установки</span></figcaption><pre>docker version
+<h2 id="docker"><span class="sec">§2</span>Проверка Docker и Compose</h2>
+<p data-os="win">На Windows установка и исправление WSL разобраны в <a href="../01a-windows-wsl/index.html">0.1а</a>. После неё запустите Docker Desktop и откройте PowerShell.</p>
+<p data-os="mac">На macOS установите Docker Desktop по <a href="https://docs.docker.com/desktop/setup/install/mac-install/">официальной инструкции</a>, выбрав Apple Silicon или Intel. Затем запустите Docker Desktop и откройте «Терминал».</p>
+<p data-os="linux">На Linux установите Docker Engine и плагин Compose по инструкции для дистрибутива. Служба Docker должна быть запущена.</p>
+<p>Docker Desktop сообщает состояние движка в нижней части окна. Перед командами там должна появиться надпись <strong>Engine running</strong>.</p>
+<figure class="shot" data-os="win mac"><img src="../../shots/05-docker-engine-running.png" alt="Docker Desktop с надписью Engine running"><figcaption>Docker Desktop · запущенный движок. Windows-последовательность находится в 0.1а.</figcaption></figure>
+<p>В терминале выполните две команды. Первая проверяет клиент и движок, вторая — Compose.</p>
+<figure class="code"><figcaption><span>PowerShell / терминал</span><span>из любой папки</span></figcaption><pre>docker version
 docker compose version</pre></figure>
-      <p>У <code>docker version</code> должны быть блоки <code>Client</code> и <code>Server</code>: первый подтверждает наличие команды, второй — связь с движком. Вторая команда должна напечатать версию Compose. Номера версий Docker могут отличаться от показанных в книге.</p>
-      <ul class="short">
-        <li><b>Команда не найдена:</b> проверьте установку; после установки откройте новое окно терминала.</li>
-        <li><b>Есть Client, но вместо Server ошибка подключения:</b> запустите Docker Desktop или службу Docker Engine. Не переходите к запуску стенда, пока Server не появился.</li>
-        <li><b>Docker отвечает, а Compose не найден:</b> установите плагин Compose; наличие одной команды Docker недостаточно.</li>
-      </ul>
-      <p class="check">показаны Client, Server и версия Compose. Терминал остаётся открытым для следующих шагов.</p>
+<div class="proofs"><div class="proof"><b>Client</b><code>Version: …</code><p>Команда Docker установлена.</p></div><div class="proof"><b>Server</b><code>Engine: …</code><p>Клиент подключился к движку.</p></div><div class="proof"><b>Compose</b><code>Docker Compose version …</code><p>Конфигурацию стенда можно выполнить.</p></div></div>
+<p>Номер версии зависит от даты установки. Для продолжения нужны все три признака. Отсутствие <code>Server</code> означает недоступный движок.</p>
+<div class="result-box"><b>Результат шага</b><p>Терминал показывает Client, Server и версию Docker Compose.</p></div>
+<p class="bridge">Docker готов выполнить конфигурацию. Следующим шагом получим проверенный <code>compose.yaml</code>.</p>
 
-      <h2 id="s4"><span class="sec">§4</span>Скачать файлы и выбрать папку для команд</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Перед запуском проверим, что текущая папка содержит описание стенда.</p>
-      <ol class="steps">
-        <li><b>Откройте репозиторий</b><a href="https://github.com/MaximBytecamp/clickhouse-practice">github.com/MaximBytecamp/clickhouse-practice</a>. Кнопка <b>Code</b> открывает меню скачивания.
-          <figure class="shot"><img src="../../shots/06-github-repo.png" alt="Репозиторий clickhouse-practice на GitHub, рамкой 1 выделена кнопка Code"><figcaption>GitHub · кнопка Code над файлами стенда.</figcaption></figure>
-        </li>
-        <li><b>Выберите один способ скачивания</b>Без Git нажмите <b>Download ZIP</b> и полностью распакуйте архив. Не запускайте команды из окна просмотра ZIP. Прямая ссылка на тот же архив: <a href="https://github.com/MaximBytecamp/clickhouse-practice/archive/refs/heads/main.zip">скачать main.zip</a>.
-          <figure class="shot"><img src="../../shots/07-github-code-zip.png" alt="Меню Code: 1 — адрес репозитория, 2 — пункт Download ZIP"><figcaption>GitHub · способ 1 требует установленного Git, способ 2 — нет.</figcaption></figure>
-          <p>Если Git установлен, вместо ZIP выполните в папке, где хотите разместить проект: <code>git clone</code> скачает его в новую подпапку, <code>cd</code> сделает её текущей.</p>
-          <figure class="code"><figcaption><span>PowerShell / терминал</span><span>только для способа через Git</span></figcaption><pre>git clone https://github.com/MaximBytecamp/clickhouse-practice.git
-cd clickhouse-practice</pre></figure>
-        </li>
-        <li><b>Для ZIP перейдите в распакованную папку</b>Найдите в ней <code>compose.yaml</code> и используйте <code>cd</code> с путём к этой папке. Ниже примеры для стандартных «Загрузок»; если распаковали в другое место, замените путь.
-          <figure class="code" data-os="win"><figcaption><span>PowerShell</span><span>если «Извлечь всё» создало вложенную папку</span></figcaption><pre>cd "$HOME\Downloads\clickhouse-practice-main\clickhouse-practice-main"</pre></figure>
-          <figure class="code" data-os="mac linux"><figcaption><span>Терминал</span><span>если архив распакован прямо в Downloads</span></figcaption><pre>cd ~/Downloads/clickhouse-practice-main</pre></figure>
-          <p>В Windows одинаковое имя папки иногда встречается в пути дважды: внешнюю создаёт распаковщик, внутренняя уже есть в архиве. Выберите папку, в которой находится файл <code>compose.yaml</code>.</p>
-        </li>
-      </ol>
-      <p>Проверьте текущую папку: <code>pwd</code> показывает её путь, <code>ls</code> — содержимое. В PowerShell работают обе команды; вместо <code>ls</code> можно использовать <code>dir</code>.</p>
-      <figure class="code"><figcaption><span>PowerShell / терминал</span><span>проверка папки</span></figcaption><pre>pwd
+<h2 id="files"><span class="sec">§3</span>Скачивание проекта и рабочая папка</h2>
+<p>Файлы находятся в репозитории <a href="https://github.com/MaximBytecamp/clickhouse-practice">clickhouse-practice</a>. Кнопка <strong>Code</strong> открывает способы скачивания.</p>
+<ol class="steps"><li><b>Откройте репозиторий и нажмите Code</b><figure class="shot"><img src="../../shots/06-github-repo.png" alt="Репозиторий clickhouse-practice; выделена кнопка Code"><figcaption>GitHub · кнопка Code над списком файлов.</figcaption></figure></li><li><b>Скачайте ZIP либо клонируйте репозиторий</b>Для ZIP нажмите <strong>Download ZIP</strong>, затем полностью распакуйте архив.<figure class="shot"><img src="../../shots/07-github-code-zip.png" alt="Меню Code с адресом и Download ZIP"><figcaption>GitHub · адрес нужен для Git, Download ZIP работает без Git.</figcaption></figure><figure class="code"><figcaption><span>PowerShell / терминал</span><span>вариант с Git</span></figcaption><pre>git clone https://github.com/MaximBytecamp/clickhouse-practice.git
+cd clickhouse-practice</pre></figure></li><li><b>Перейдите в распакованную папку</b>Откройте терминал в каталоге, где лежит <code>compose.yaml</code>.<figure class="code" data-os="win"><figcaption><span>PowerShell</span><span>пример</span></figcaption><pre>cd "$HOME\Downloads\clickhouse-practice-main"</pre></figure><figure class="code" data-os="mac linux"><figcaption><span>Терминал</span><span>пример</span></figcaption><pre>cd ~/Downloads/clickhouse-practice-main</pre></figure></li></ol>
+<p>Проверьте папку и синтаксис Compose. Команда <code>config --quiet</code> при успехе не печатает текст и не запускает контейнеры.</p>
+<figure class="code"><figcaption><span>PowerShell / терминал</span><span>из папки стенда</span></figcaption><pre>pwd
 ls
 docker compose config --quiet</pre></figure>
-      <p>Последняя команда проверяет, что Compose нашёл и смог прочитать конфигурацию; при успехе она ничего не печатает. Она ещё не запускает контейнеры.</p>
-      <p class="check">в списке есть <code>compose.yaml</code>, <code>README.md</code> и <code>stend</code>, а проверка конфигурации завершилась без ошибки. Все дальнейшие команды <code>docker compose</code> выполняйте здесь.</p>
+<div class="result-box"><b>Результат шага</b><p>В списке находятся <code>compose.yaml</code>, <code>README.md</code> и папка <code>stend</code>. Проверка завершилась без ошибки.</p></div>
+<p class="bridge">Compose нашёл описание сервисов. Следующая команда запустит их, но данные потребуют отдельной проверки.</p>
 
-      <h2 id="s5"><span class="sec">§5</span>Запустить и дождаться загрузки</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Отделим успешный запуск программы от окончания наполнения таблиц стенда.</p>
-      <p>Команда <code>up</code> создаёт и запускает сервисы из <code>compose.yaml</code>; <code>-d</code> оставляет их работать в фоне и возвращает приглашение терминала.</p>
-      <figure class="code"><figcaption><span>PowerShell / терминал</span><span>из папки стенда</span></figcaption><pre>docker compose up -d</pre></figure>
-      <p>При первом запуске видны строки скачивания образа. Затем Compose создаёт контейнеры. Запуск <code>seed</code> разрешён после успешной проверки сервера. Возврат приглашения терминала или строка <code>Started</code> у загрузчика не означают, что таблицы уже заполнены.</p>
-      <p>Посмотрите журнал загрузчика и состояния всех контейнеров. <code>logs</code> печатает журнал, <code>ps</code> показывает состояния, а <code>-a</code> добавляет уже завершившиеся контейнеры:</p>
-      <figure class="code"><figcaption><span>PowerShell / терминал</span><span>проверка процесса загрузки</span></figcaption><pre>docker compose logs seed
+<h2 id="start"><span class="sec">§4</span>Запуск сервера и загрузчика</h2>
+<p><code>docker compose up</code> создаёт и запускает сервисы. Флаг <code>-d</code> оставляет их в фоне и возвращает приглашение терминала.</p>
+<figure class="code"><figcaption><span>PowerShell / терминал</span><span>из папки стенда</span></figcaption><pre>docker compose up -d</pre></figure>
+<p>При первом запуске Docker скачивает образ. После старта проверьте журнал seed и состояния сервисов. Флаг <code>-a</code> добавляет завершившийся загрузчик в список.</p>
+<figure class="code"><figcaption><span>PowerShell / терминал</span><span>повторять во время первой загрузки</span></figcaption><pre>docker compose logs seed
 docker compose ps -a</pre></figure>
-      <p>Это снимок состояния, не непрерывное наблюдение. Если загрузка ещё идёт, повторяйте обе команды. Указание «около минуты» в журнале — приблизительная оценка загрузчика. На вашем компьютере генерация может занять больше времени.</p>
-      <div class="table-scroll"><table>
-        <thead><tr><th>Что видно</th><th>Что означает</th><th>Что делать</th></tr></thead>
-        <tbody>
-          <tr><td>Сервер <code>starting</code>, в журнале seed пока пусто</td><td>Сервер ещё не прошёл проверку; запуск загрузчика отложен</td><td>Повторить проверку. Если сервер стал <code>unhealthy</code> или завершился, читать его журнал, см. §8</td></tr>
-          <tr><td>Сервер <code>healthy</code>, seed <code>Up</code>; в журнале генерация <code>web.events</code> или <code>iot.readings</code></td><td>Сервер отвечает, данные ещё загружаются</td><td>Ждать, повторять журнал и состояния; не запускать reset параллельно</td></tr>
-          <tr><td>В журнале «Готово: базы shop, web, iot и пустая sandbox», seed <code>Exited (0)</code></td><td>Загрузчик завершился без ошибки</td><td>Перейти к проверке таблиц</td></tr>
-          <tr><td>«Базы уже загружены…», seed <code>Exited (0)</code></td><td>Загрузчик пропустил наполнение</td><td>Тоже проверить таблицы: это не проверка их полноты</td></tr>
-          <tr><td>Seed <code>Exited</code> с ненулевым кодом</td><td>Загрузка прервалась</td><td>Прочитать ошибку в журнале seed; завершённый процесс самостоятельно не продолжится</td></tr>
-        </tbody>
-      </table></div>
-      <details class="more"><summary>Журнал успешного первого наполнения</summary>
-        <figure class="code code--out"><figcaption><span>Вывод</span><span>префикс Compose может отличаться</span></figcaption><pre>seed-1  | shop.products           21 строк
-seed-1  | shop.stock              42 строк
-seed-1  | shop.customers          20 строк
-seed-1  | shop.orders            120 строк
-seed-1  | shop.order_items       271 строк
-seed-1  | web.events: генерация, около минуты…
-seed-1  | web.events        10324592 строк
-seed-1  | iot.readings: генерация…
-seed-1  | iot.readings       3174480 строк
-seed-1  | Готово: базы shop, web, iot и пустая sandbox</pre></figure>
-      </details>
-      <p><b>Ограничение повторного запуска.</b> Загрузчик пропускает наполнение, если в <code>shop.orders</code> уже есть хотя бы одна строка. Если первый запуск прервался после загрузки магазина, повторный запуск может сообщить «Базы уже загружены», хотя <code>web</code> или <code>iot</code> неполны. Для перехода к упражнениям дополнительно проверьте таблицы.</p>
-      <p class="check">сервер имеет статус <code>healthy</code>, загрузчик — <code>Exited (0)</code>. Теперь проверяем содержимое баз.</p>
+<p>Состояния меняются по мере запуска. Переключатель связывает наблюдаемый вывод со следующим действием.</p>
+<div class="state-lab" id="stateLab"><div class="state-lab__controls" role="group" aria-label="Состояние стенда"><button data-state="starting" aria-pressed="true">Сервер starting</button><button data-state="loading" aria-pressed="false">Seed Up</button><button data-state="ready" aria-pressed="false">Seed Exited (0)</button><button data-state="failed" aria-pressed="false">Seed Exited (1)</button></div><div class="state-lab__body"><p class="state-lab__title" id="stateTitle"></p><p class="state-lab__copy" id="stateCopy"></p><div class="state-lab__grid"><div class="state-card"><b>docker compose ps -a</b><code id="statePs"></code></div><div class="state-card"><b>docker compose logs seed</b><code id="stateLog"></code></div></div><p class="state-lab__action" id="stateAction"></p></div></div>
+<p>В готовом состоянии сервер продолжает работать, а seed имеет <code>Exited (0)</code>. Сообщение «Базы уже загружены» тоже требует контрольного запроса: повторное наполнение пропускается при наличии строк в <code>shop.orders</code>.</p>
+<details class="more"><summary>Проверенный журнал первого наполнения</summary><figure class="code code--out"><figcaption><span>Вывод seed</span><span>26.8.36.3</span></figcaption><pre>shop.products           21 строк
+shop.stock              42 строк
+shop.customers          20 строк
+shop.orders            120 строк
+shop.order_items       271 строк
+web.events        10324592 строк
+iot.readings       3174480 строк
+Готово: базы shop, web, iot и пустая sandbox</pre></figure></details>
+<p class="bridge">Состояние процессов подтверждено. Следующая проверка охватывает соединение, список баз и фактическое число строк.</p>
 
-      <h2 id="s7"><span class="sec">§6</span>Проверить сервер и таблицы</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>Ответ на короткий запрос проверяет соединение, а сопоставление числа строк — результат наполнения.</p>
-      <p id="s9">Откройте <a href="http://localhost:8123/play">http://localhost:8123/play</a>. <b>Play UI</b> — встроенная в сервер страница для запросов. <code>localhost</code> означает ваш компьютер; <b>порт</b> <code>8123</code> — номер точки подключения. Compose настроен передавать соединения с этого порта компьютера серверу в контейнере. Если страница не открылась, проверьте состояние сервера и занятость порта в §8. Проверка пароля возможна только после соединения с сервером.</p>
-      <ol class="steps">
-        <li><b>Заполните поля входа</b>Адрес сервера — <code>http://localhost:8123</code> (1), пользователь — <code>student</code> (2), пароль — <code>student</code> (3). Здесь не нужна учётная запись GitHub или Docker.
-          <figure class="shot"><img src="../../shots/01-play-login.png" alt="Play UI: 1 — адрес сервера, 2 — пользователь, 3 — пароль, 4 — кнопка Run"><figcaption>Play UI · поля подключения и кнопка запуска. Если поля скрыты, откройте их значком ключа справа вверху.</figcaption></figure>
-        </li>
-        <li><b>Проверьте ответ сервера</b>В большое поле вставьте уже знакомый проверочный запрос <code>SELECT 1</code>. Нажмите <b>Run</b> (4). Ожидается одна строка со значением <code>1</code>. Такой ответ подтверждает, что адрес и вход работают, но ничего не говорит о наполнении таблиц.</li>
-        <li><b>Проверьте наличие баз</b>Замените текст на <code>SHOW DATABASES</code> — «показать базы» — и снова нажмите Run.
-          <figure class="shot"><img src="../../shots/02-play-databases.png" alt="SHOW DATABASES возвращает в том числе iot, sandbox, shop и web"><figcaption>Ответ сервера · среди служебных баз должны быть iot, sandbox, shop и web. Открытая боковая панель не обязательна для проверки.</figcaption></figure>
-        </li>
-        <li><b>Проверьте все семь таблиц стенда</b>Следующий диагностический запрос читает <code>system.tables</code>, служебный список таблиц сервера. Он выбирает три базы стенда и показывает их имена, таблицы и число строк <code>total_rows</code>. Для этой проверки достаточно выполнить запрос целиком и сравнить результат с образцом.
-          <figure class="code"><figcaption><span>Play UI</span><span>заменить предыдущий запрос целиком</span></figcaption><pre>SELECT database, name AS table, total_rows
+<h2 id="verify"><span class="sec">§5</span>Проверка сервера и семи таблиц</h2>
+<p>Откройте <a href="http://localhost:8123/play">http://localhost:8123/play</a>. <strong>Play UI</strong> — встроенная страница SQL-запросов. <code>localhost</code> указывает на текущий компьютер, а <code>8123</code> обозначает HTTP-порт.</p>
+<ol class="steps"><li><b>Укажите адрес и учётные данные</b>Адрес — <code>http://localhost:8123</code>, пользователь и пароль — <code>student</code>.<figure class="shot"><img src="../../shots/01-play-login.png" alt="Play UI: адрес, пользователь, пароль и Run"><figcaption>Play UI · поля подключения и кнопка Run.</figcaption></figure></li><li><b>Проверьте соединение</b>Вставьте <code>SELECT 1</code> и нажмите <strong>Run</strong>. Одна строка со значением 1 подтверждает адрес, порт и вход.<figure class="code"><figcaption><span>Play UI</span><span>проверка соединения</span></figcaption><pre>SELECT 1</pre></figure></li><li><b>Проверьте четыре базы</b>Выполните <code>SHOW DATABASES</code>.<figure class="shot"><img src="../../shots/02-play-databases.png" alt="SHOW DATABASES возвращает iot, sandbox, shop и web"><figcaption>Play UI · базы iot, sandbox, shop и web.</figcaption></figure></li><li><b>Проверьте семь таблиц</b>Запрос читает служебный список <code>system.tables</code>.<figure class="code"><figcaption><span>Play UI</span><span>проверка наполнения</span></figcaption><pre>SELECT database, name AS table, total_rows
 FROM system.tables
 WHERE database IN ('shop', 'web', 'iot')
-ORDER BY database, table</pre></figure>
-          <figure class="shot"><img src="../../shots/03-play-check.png" alt="Семь таблиц: readings 3174480, customers 20, order_items 271, orders 120, products 21, stock 42, events 10324592"><figcaption>Play UI · контрольные числа после полного наполнения. Рамка 1 — iot.readings, рамка 2 — web.events.</figcaption></figure>
-        </li>
-      </ol>
-      <div class="table-scroll" id="s6"><table>
-        <thead><tr><th>База и таблица</th><th>Что хранится</th><th>Ожидается строк</th></tr></thead>
-        <tbody>
-          <tr><td><code>iot.readings</code></td><td>Замеры датчиков на складах</td><td>3 174 480</td></tr>
-          <tr><td><code>shop.customers</code></td><td>Покупатели</td><td>20</td></tr>
-          <tr><td><code>shop.order_items</code></td><td>Позиции заказов</td><td>271</td></tr>
-          <tr><td><code>shop.orders</code></td><td>Заказы</td><td>120</td></tr>
-          <tr><td><code>shop.products</code></td><td>Товары</td><td>21</td></tr>
-          <tr><td><code>shop.stock</code></td><td>Остатки на складах</td><td>42</td></tr>
-          <tr><td><code>web.events</code></td><td>Действия посетителей сайта</td><td>10 324 592</td></tr>
-        </tbody>
-      </table></div>
-      <p>База <code>sandbox</code> предназначена для ваших упражнений и после первого наполнения пуста, поэтому строк в этом списке для неё нет. Остальные базы, например <code>system</code> и <code>default</code>, созданы самим сервером.</p>
-      <p class="check">короткий запрос вернул 1, присутствуют четыре базы стенда, а все семь строк проверки совпали с таблицей выше. Проверены состав и количество строк; содержимое каждой строки такой запрос не сравнивает. Если вы уже меняли данные упражнениями, исходные числа могут отличаться.</p>
-      <details class="more" id="s8"><summary>Проверка без браузера и переход к клиентам</summary>
-        <p>В контейнере уже установлен <b>clickhouse-client</b> — программа для запросов из терминала. <code>exec</code> запускает её в работающем сервисе <code>clickhouse</code>. Флаг <code>-q</code> передаёт один запрос. После ответа клиент завершится. Настройки входа уже записаны в стенде.</p>
-        <figure class="code"><figcaption><span>PowerShell / терминал</span><span>из папки стенда</span></figcaption><pre>docker compose exec clickhouse clickhouse-client -q "SELECT 1"</pre></figure>
-        <p>Ожидается <code>1</code>. Если команда работает, а Play UI недоступен, сам сервер отвечает: проверяйте адрес и порт браузера. Запуск интерактивного клиента, редактирование запросов и другие способы подключения — в <a href="../02-klienty/index.html">главе 0.2 «Клиенты»</a>.</p>
-      </details>
+ORDER BY database, table</pre></figure><figure class="shot"><img src="../../shots/03-play-check.png" alt="Семь таблиц и контрольное число строк"><figcaption>Play UI · семь таблиц после полного наполнения.</figcaption></figure></li></ol>
+<table class="lifecycle"><thead><tr><th>Таблица</th><th>Содержимое</th><th>Строк</th></tr></thead><tbody><tr><td><code>iot.readings</code></td><td>Замеры датчиков</td><td>3 174 480</td></tr><tr><td><code>shop.customers</code></td><td>Покупатели</td><td>20</td></tr><tr><td><code>shop.order_items</code></td><td>Позиции заказов</td><td>271</td></tr><tr><td><code>shop.orders</code></td><td>Заказы</td><td>120</td></tr><tr><td><code>shop.products</code></td><td>Товары</td><td>21</td></tr><tr><td><code>shop.stock</code></td><td>Остатки</td><td>42</td></tr><tr><td><code>web.events</code></td><td>События сайта</td><td>10 324 592</td></tr></tbody></table>
+<p>На проверенном стенде эти таблицы дают 13 499 546 строк. База <code>sandbox</code> после наполнения пуста и предназначена для упражнений.</p>
+<div class="result-box"><b>Результат шага</b><p><code>SELECT 1</code> вернул единицу, четыре базы присутствуют, а семь строк из <code>system.tables</code> совпали с таблицей.</p></div>
+<p class="bridge">Стенд готов к запросам. Перед завершением работы нужно различать остановку программы и удаление данных.</p>
 
-      <h2 id="s10"><span class="sec">§7</span>Остановить, сбросить или удалить</h2>
-      <p class="purpose"><b>Зачем этот шаг</b>В конце занятия нужно остановить сервер, не стирая выполненные упражнения.</p>
-      <p>Сравните два объекта: контейнер с программой и том с файлами. Таблица показывает, какие из них меняет каждая команда.</p>
-      <div class="table-scroll"><table>
-        <thead><tr><th>Действие</th><th>Контейнер сервера</th><th>Данные на томе</th></tr></thead>
-        <tbody>
-          <tr><td><code>stop</code></td><td>Остановлен, сохранён</td><td>Сохранены</td></tr>
-          <tr><td><code>down</code></td><td>Удалён</td><td>Сохранены</td></tr>
-          <tr><td><code>run --rm reset</code></td><td>Работает</td><td>Четыре базы пересозданы</td></tr>
-          <tr><td><code>down -v</code></td><td>Удалён</td><td>Том удалён целиком</td></tr>
-        </tbody>
-      </table></div>
-      <p>При stop и down меняется состояние программы; файлы доступны при следующем запуске. Reset меняет содержимое тома, а down -v удаляет само хранилище. Команду выбирают по тому, что требуется сохранить.</p>
-      <p>Для обычной остановки используйте <code>stop</code>. Контейнеры и том остаются. Проверьте состояние с <code>ps -a</code>: сервер должен перейти в <code>Exited</code>.</p>
-      <figure class="code"><figcaption><span>PowerShell / терминал</span><span>обычная остановка</span></figcaption><pre>docker compose stop
+<h2 id="lifecycle"><span class="sec">§6</span>Остановка и сохранение данных</h2>
+<p>Контейнер хранит запущенную программу, а именованный том — файлы ClickHouse. Команды жизненного цикла по-разному влияют на процесс и данные.</p>
+<table class="lifecycle"><thead><tr><th>Команда</th><th>Контейнер</th><th>Том</th><th>Назначение</th></tr></thead><tbody><tr><td><code>stop</code></td><td>остановлен</td><td>сохранён</td><td>закончить занятие</td></tr><tr><td><code>down</code></td><td>удалён</td><td>сохранён</td><td>пересоздать окружение</td></tr><tr><td><code>run --rm reset</code></td><td>работает</td><td>базы перезаписаны</td><td>вернуть исходные данные</td></tr><tr><td><code>down -v</code></td><td>удалён</td><td>удалён</td><td>полностью удалить стенд</td></tr></tbody></table>
+<p>Для обычного завершения используйте <code>stop</code>. Следующий <code>up -d</code> запустит тот же контейнер с тем же томом.</p>
+<figure class="code"><figcaption><span>PowerShell / терминал</span><span>без потери данных</span></figcaption><pre>docker compose stop
 docker compose ps -a</pre></figure>
-      <p>Чтобы продолжить работу, выполните уже знакомую <code>docker compose up -d</code>. После появления <code>healthy</code> повторите запрос проверки. Команда <code>docker compose down</code> тоже сохраняет данные, но удаляет контейнеры и сеть проекта. После неё <code>ps -a</code> не показывает контейнеров стенда; следующий <code>up -d</code> создаст их заново и подключит прежний том.</p>
-      <div class="stand-danger">
-        <p><b>Сброс уничтожает изменения в четырёх базах стенда.</b> Следующая команда перезаписывает базы <code>shop</code>, <code>web</code>, <code>iot</code> исходными данными и удаляет с пересозданием <code>sandbox</code>. Таблицы и результаты упражнений в этих четырёх базах будут потеряны. Сохраните нужные результаты до запуска. Базы с другими именами этот скрипт не пересоздаёт.</p>
-        <figure class="code"><figcaption><span>PowerShell / терминал</span><span>только когда намеренно восстанавливаете исходные данные</span></figcaption><pre>docker compose run --rm reset</pre></figure>
-        <p><code>run</code> запускает разовую задачу, <code>--rm</code> удаляет только её контейнер после завершения. Перезапись данных выполняется командами внутри скрипта <code>reset</code>. Ждите завершения команды и строки «Готово», затем повторите проверку семи таблиц. Не запускайте reset одновременно с seed или другой загрузкой.</p>
-      </div>
-      <div class="stand-danger">
-        <p><b>Удаление тома уничтожает все базы в нём, в том числе созданные вами.</b> Флаг <code>-v</code> у <code>down</code> удаляет хранилище стенда. Данные потребуется сохранить отдельно до удаления тома.</p>
-        <figure class="code"><figcaption><span>PowerShell / терминал</span><span>только когда данные больше не нужны</span></figcaption><pre>docker compose down -v</pre></figure>
-        <p>Признак удаления — строка <code>Volume … Removed</code>. Следующий <code>up -d</code> создаст пустой том, и seed загрузит исходные данные заново; ваши собственные данные из удалённого тома не восстановятся. Скачанный образ сервера эта команда не удаляет.</p>
-      </div>
-      <p class="check">после обычной остановки сервер не работает; при возобновлении подключается тот же том. Если требовалось только закончить занятие, команды reset и down -v не нужны.</p>
+<div class="danger"><b>Reset перезаписывает четыре базы стенда</b><p>Команда возвращает исходные <code>shop</code>, <code>web</code>, <code>iot</code> и пустую <code>sandbox</code>. Созданные в них таблицы и результаты будут потеряны.</p><figure class="code"><figcaption><span>PowerShell / терминал</span><span>для намеренного сброса</span></figcaption><pre>docker compose run --rm reset</pre></figure></div>
+<div class="danger"><b>Флаг -v удаляет весь том</b><p><code>docker compose down -v</code> удаляет контейнеры, сеть и хранилище ClickHouse. Следующий запуск создаст пустой том и заново выполнит seed.</p></div>
+<p class="bridge">Обычная остановка сохраняет работу. При другом результате причину ищут по наблюдаемому симптому.</p>
 
-      <h2 id="s12"><span class="sec">§8</span>Частые ошибки</h2>
-      <p>Выбирайте действие по наблюдаемому признаку. Не исправляйте ошибку подключения удалением данных.</p>
-      <details class="err"><summary>Compose не находит конфигурацию</summary><p>Выполните <code>pwd</code> и <code>ls</code>. Если нет <code>compose.yaml</code>, перейдите в распакованную папку по <a href="#s4">§4</a>. Не создавайте новый файл с таким именем: нужен тот, который пришёл со стендом.</p></details>
-      <details class="err"><summary>Сервер unhealthy, завершился или постоянно перезапускается</summary><p>Причину остановки сервера ищите в его журнале:</p><figure class="code"><figcaption><span>PowerShell / терминал</span><span>диагностика сервера</span></figcaption><pre>docker compose logs clickhouse</pre></figure><p>Если журнал указывает на нехватку места или памяти, устраните эту причину, затем повторите запуск. Если причина неясна, сохраните текст ошибки и вывод <code>docker compose ps -a</code> для преподавателя. Не выполняйте сброс наугад.</p></details>
-      <details class="err"><summary>Порт 8123 или 9000 уже занят</summary><p>В сообщении Docker есть занятый порт и указание на невозможность его привязать. Создайте рядом с <code>compose.yaml</code> текстовый файл <code>.env</code> (не <code>.env.txt</code>). Для смены порта браузера добавьте <code>HTTP_PORT=8124</code>, для второго порта — <code>NATIVE_PORT=9001</code>; нужны только строки для занятых портов.</p><p>Снова выполните <code>docker compose up -d</code>. При <code>HTTP_PORT=8124</code> открывайте <code>http://localhost:8124/play</code> и указывайте <code>http://localhost:8124</code> в поле адреса Play UI. Внутри контейнера порты не меняются; команда проверки через <code>exec</code> остаётся прежней.</p></details>
-      <details class="err"><summary>Имя course-clickhouse уже занято</summary><p>Сообщение о конфликте имени контейнера означает, что такой контейнер уже существует. Используйте прежнюю папку стенда. Не удаляйте контейнер, если не знаете, кому он принадлежит: передайте сообщение преподавателю. В конфигурации задано фиксированное имя, поэтому скачивание второй копии или другое имя проекта не создаёт независимый стенд.</p></details>
-      <details class="err"><summary>Seed завершился с ошибкой, а повторный запуск сообщает «Базы уже загружены»</summary><p>Заказы уже записаны, поэтому повторное наполнение пропущено. Посмотрите журнал первоначальной ошибки и контрольные числа. После устранения причины вернуть исходные четыре базы можно сбросом из <a href="#s10">§7</a>, только если вы согласны потерять изменения в них. Если результаты упражнений нужно сохранить, сначала сохраните их с преподавателем. Само повторение <code>up -d</code> неполную загрузку не исправляет.</p></details>
-      <details class="err"><summary>Таблицы нет или строк меньше ожидаемого</summary><p>Пока seed имеет состояние <code>Up</code>, это может быть незавершённая загрузка — смотрите его журнал. Если seed уже завершился, бесконечное ожидание не поможет: проверьте код завершения и предыдущую ошибку. При успешном завершении причиной могут быть ваши изменения или неполный прошлый запуск, пропущенный по наличию заказов.</p></details>
-      <details class="err"><summary>Play UI показывает AUTHENTICATION_FAILED, код 516</summary><p>Ответ получен от сервера, но вход отклонён. Откройте поля значком ключа и проверьте оба значения: <code>student</code> и <code>student</code> строчными латинскими буквами.</p><figure class="shot"><img src="../../shots/04-play-wrong-password.png" alt="Ошибка входа в Play UI: Code 516, AUTHENTICATION_FAILED"><figcaption>Настоящий ответ сервера при неверном пароле. Перезапуск загрузчика пароль не исправляет.</figcaption></figure></details>
-      <details class="err"><summary>Проверка через exec не запускается: сервис не работает</summary><p>Посмотрите <code>docker compose ps -a</code>. После обычной остановки нужен <code>docker compose up -d</code>; если сервер завершился из-за ошибки, сначала читайте его журнал. Не вводите SQL непосредственно в PowerShell: запрос выполняется в Play UI или передаётся программе clickhouse-client.</p></details>
+<h2 id="diagnostics"><span class="sec">§7</span>Диагностика по месту отказа</h2>
+<p>Диагностика повторяет путь запуска. Сначала проверяется папка и Compose, затем сервер, загрузчик, порт и учётные данные.</p>
+<details class="err"><summary>Compose не находит compose.yaml</summary><p>Выполните <code>pwd</code> и <code>ls</code>. Перейдите в папку проекта и повторите <code>docker compose config --quiet</code>.</p></details>
+<details class="err"><summary>Сервер unhealthy или перезапускается</summary><p>Получите журнал командой <code>docker compose logs clickhouse</code>. Ошибка места, памяти или конфигурации устраняется до повторного запуска.</p></details>
+<details class="err"><summary>Порт 8123 или 9000 занят</summary><p>Создайте рядом с <code>compose.yaml</code> файл <code>.env</code>. Добавьте <code>HTTP_PORT=8124</code> или <code>NATIVE_PORT=9001</code>. Новый адрес Play UI: <code>http://localhost:8124/play</code>.</p></details>
+<details class="err"><summary>Seed завершился с ненулевым кодом</summary><p>Прочитайте <code>docker compose logs seed</code>. После устранения причины сброс допустим при согласии потерять изменения.</p></details>
+<details class="err"><summary>Play UI возвращает AUTHENTICATION_FAILED</summary><p>Сервер доступен, но вход отклонён. Введите <code>student</code> в поле пользователя и пароля.</p><figure class="shot"><img src="../../shots/04-play-wrong-password.png" alt="Play UI возвращает Code 516"><figcaption>Play UI · ответ при неверном пароле.</figcaption></figure></details>
+<details class="err"><summary>SELECT 1 работает, а таблиц меньше семи</summary><p>Соединение исправно, но данные неполны. Сравните журнал seed и код завершения. Ожидание после <code>Exited</code> уже не продолжит процесс.</p></details>
+<p class="bridge">Каждый симптом связан с конкретным участком. Финальная проверка закрепит различие между сервером, загрузчиком и томом.</p>
 
-      <h2 id="s13"><span class="sec">§9</span>Самопроверка</h2>
-      <details><summary>Сервер healthy, а seed ещё Up. Можно начинать упражнение по web.events?</summary><p>Нет. Healthy подтверждает короткий ответ сервера, но не окончание загрузки. Нужно дождаться успешного завершения seed и проверить число строк: таблица может существовать уже во время наполнения.</p></details>
-      <details><summary>Журнал пишет «Базы уже загружены», но проверка вернула только пять таблиц shop. Как объяснить результат?</summary><p>Загрузчик увидел строки в shop.orders и пропустил наполнение. Это возможно после прерывания первого запуска до создания web и iot. Нужно найти и устранить причину прерывания; повторять запуск без диагностики недостаточно. Сброс допустим только с учётом потери изменений.</p></details>
-      <details><summary>После down вы снова выполнили up -d из той же папки. Почему упражнение в sandbox осталось?</summary><p>Контейнер был создан заново, но подключён прежний том. В нём лежат файлы sandbox. Загрузчик при наличии заказов пропускает наполнение и не пересоздаёт песочницу.</p></details>
-      <details><summary>Вы сменили HTTP_PORT на 8124. Проверка через exec возвращает 1, а старый адрес браузера не открывается. Что исправить?</summary><p>Поменять адрес страницы на localhost:8124/play и поле адреса сервера на http://localhost:8124. Exec запускает клиент внутри контейнера и не использует изменённый внешний HTTP-порт, поэтому его успех не подтверждает правильность адреса в браузере.</p></details>
-      <h3>Самостоятельная задача: закончить занятие и продолжить</h3>
-      <p>На готовом стенде сохраните результат проверки семи таблиц — снимком области результата или текстом. Остановите стенд без сброса. Убедитесь по состоянию контейнеров, что сервер не работает. Затем возобновите работу и повторите тот же запрос.</p>
-      <p class="stand-result"><b>Что предъявить:</b> путь папки с compose.yaml; состояния сервера до остановки, после неё и после запуска; два совпавших результата проверки. Объясните, почему совпадение результатов ожидаемо и какая из команд §7, напротив, уничтожила бы собственные базы. Если результаты не совпали, приложите журнал — не скрывайте расхождение сбросом.</p>
-
-      <h2 id="s14"><span class="sec">§10</span>Краткая шпаргалка</h2>
-      <p>Все команды ниже — из папки с <code>compose.yaml</code>. Здесь намеренно нет разрушающих команд: их последствия и условия применения находятся в §7.</p>
-      <div class="cheat">
-        <div><b>Начать и проверить состояния</b><code>docker compose up -d</code><code>docker compose logs seed</code><code>docker compose ps -a</code></div>
-        <div><b>Проверить соединение</b><code>http://localhost:8123/play</code><code>пользователь: student</code><code>пароль: student</code><code>SELECT 1</code></div>
-        <div><b>Остановить без потери данных</b><code>docker compose stop</code><code>docker compose ps -a</code><p>Продолжить — снова <code>up -d</code>.</p></div>
-      </div>
-      <details class="more"><summary>Термины для поиска по главе</summary><dl class="stand-glossary">
-        <dt id="g-stend">Стенд</dt><dd>Сервер, настройки запуска и данные для упражнений — <a href="#s1">§1</a>.</dd>
-        <dt id="g-docker">Docker</dt><dd>Средство запуска контейнеров — <a href="#s1">§1</a>.</dd>
-        <dt id="g-compose">Docker Compose</dt><dd>Управление сервисами по compose.yaml — <a href="#s1">§1</a>.</dd>
-        <dt id="g-obraz">Образ</dt><dd>Шаблон с программой и нужными для неё файлами — <a href="#s2">§2</a>.</dd>
-        <dt id="g-konteyner">Контейнер</dt><dd>Отдельная среда выполнения программы — <a href="#s2">§2</a>.</dd>
-        <dt id="g-tom">Том</dt><dd>Хранилище вне контейнера — <a href="#s2">§2</a>.</dd>
-        <dt id="g-healthy">Healthy</dt><dd>Успешная проверка сервера; не подтверждает наполнение баз — <a href="#s5">§5</a>.</dd>
-        <dt id="g-port">Порт</dt><dd>Номер точки подключения — <a href="#s7">§6</a>.</dd>
-        <dt id="g-play">Play UI</dt><dd>Страница для запросов в браузере — <a href="#s7">§6</a>.</dd>
-        <dt id="g-client">Clickhouse-client</dt><dd>Программа для запросов из терминала — <a href="#s8">проверка без браузера</a>.</dd>
-      </dl></details>
-      <h3>Итог главы</h3>
-      <ul class="short">
-        <li>Если сервер и данные проверены, переходите к <a href="../02-klienty/index.html">0.2 «Клиенты»</a>: там подробно разбираются средства выполнения запросов.</li>
-        <li>Если Docker на Windows не проходит подготовительную проверку, вернитесь к <a href="../01a-windows-wsl/index.html">0.1а</a>; ошибки WSL не исправляются командами очистки баз.</li>
-      </ul>
-      <div class="pager"><a href="../01a-windows-wsl/index.html">0.1а Windows: Docker Desktop и WSL 2</a><a href="../02-klienty/index.html">0.2 Клиенты →</a></div>
-      <div class="colophon"><span>Глава 0.1 · Стенд: Docker и базы · Справочник по ClickHouse</span><span class="author-line">Автор: Макаров Максим Николаевич</span></div>
-    </main>
-  </div></div>
-  <script src="../../book.js"></script>
-</body>
-</html>
+<h2 id="summary"><span class="sec">§8</span>Самопроверка, задание и термины</h2>
+<ol><li><p><strong>Сервер healthy, а seed имеет статус Up.</strong> Готовы ли данные?</p><details><summary>Разбор</summary><p>Нет. Загрузчик ещё работает. Дождитесь <code>Exited (0)</code> и проверьте семь таблиц.</p></details></li><li><p><strong>После down и нового up таблица sandbox сохранилась.</strong> Где находились файлы?</p><details><summary>Разбор</summary><p>В именованном томе <code>clickhouse-data</code>. Команда down сохранила том.</p></details></li><li><p><strong>SELECT 1 вернул единицу, а web.events отсутствует.</strong> Что уже подтверждено?</p><details><summary>Разбор</summary><p>Подтверждены сервер, порт и вход. Наполнение требует диагностики seed.</p></details></li></ol>
+<h3>Практическая проверка сохранности</h3><p>Сохраните результат запроса к <code>system.tables</code>. Выполните <code>docker compose stop</code>, подтвердите <code>Exited</code>, затем снова запустите <code>docker compose up -d</code>. Повторный запрос должен вернуть тот же состав и числа.</p>
+<div class="result-box"><b>Что предъявить</b><p>Путь к <code>compose.yaml</code>, состояния контейнеров до и после остановки, два результата проверки и объяснение роли тома.</p></div>
+<dl class="glossary-grid"><div><dt>Образ</dt><dd>Шаблон программы для контейнера.<span class="glossary-demo">clickhouse-server:26.8.36.3</span></dd></div><div><dt>Контейнер</dt><dd>Запущенная из образа среда.<span class="glossary-demo">course-clickhouse · healthy</span></dd></div><div><dt>Сервис Compose</dt><dd>Именованная часть стенда.<span class="glossary-demo">clickhouse · seed · reset</span></dd></div><div><dt>Том</dt><dd>Хранилище вне контейнера.<span class="glossary-demo">down → данные сохранены</span></dd></div><div><dt>Healthcheck</dt><dd>Проверка состояния сервиса.<span class="glossary-demo">SELECT 1 → healthy</span></dd></div><div><dt>Порт</dt><dd>Номер точки подключения.<span class="glossary-demo">localhost:8123 → HTTP</span></dd></div><div><dt>Play UI</dt><dd>Страница выполнения SQL.<span class="glossary-demo">/play → Run → result</span></dd></div><div><dt>Seed</dt><dd>Разовый процесс создания баз.<span class="glossary-demo">Exited (0) → процесс успешен</span></dd></div></dl>
+<p>Готовность подтверждена на трёх уровнях: Docker запустил сервисы, seed завершил наполнение, SQL-запрос проверил данные. Следующая глава разбирает Play UI и clickhouse-client как два способа работы с этим сервером.</p>
+<details class="more"><summary>Источники и проверенные значения</summary><ul><li><a href="https://docs.docker.com/reference/cli/docker/compose/up/">Docker Compose up</a>, <a href="https://docs.docker.com/reference/cli/docker/compose/ps/">ps</a> и <a href="https://docs.docker.com/reference/cli/docker/compose/down/">down</a>.</li><li><a href="https://github.com/MaximBytecamp/clickhouse-practice">Конфигурация стенда</a>.</li></ul><p>На локальном стенде проверены состояния <code>healthy</code> и <code>Exited (0)</code>, семь таблиц и 13 499 546 строк.</p></details>
+<footer class="chapter-footer"><a href="../v03-put-dannyh/index.html">← В.3 Доверие к отчёту</a><a href="../02-klienty/index.html">0.2 Клиенты →</a><p>0.1 · Запуск стенда</p></footer>
+</main></div></div>
+<script>(()=>{const s={starting:['Сервер проходит healthcheck','Seed ещё не запущен.','clickhouse  Up (starting)\nseed       Created','пока пусто','Повторите logs seed и ps -a.'],loading:['Сервер отвечает, данные загружаются','Seed создаёт крупные таблицы.','clickhouse  Up (healthy)\nseed       Up','web.events: генерация…','Дождитесь завершения.'],ready:['Ожидаемое состояние процессов','Сервер работает, seed завершён.','clickhouse  Up (healthy)\nseed       Exited (0)','Готово: shop, web, iot, sandbox','Перейдите к SQL-проверке.'],failed:['Загрузка остановилась с ошибкой','Завершившийся процесс останется остановленным.','clickhouse  Up (healthy)\nseed       Exited (1)','последние строки содержат причину','Прочитайте полный журнал seed.']};function r(n){const x=s[n];document.querySelectorAll('#stateLab button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===n)));stateTitle.textContent=x[0];stateCopy.textContent=x[1];statePs.textContent=x[2];stateLog.textContent=x[3];stateAction.textContent=x[4]}document.querySelectorAll('#stateLab button').forEach(b=>b.addEventListener('click',()=>r(b.dataset.state)));r('starting')})();</script><script src="../../book.js"></script>
+</body></html>
