@@ -1,0 +1,33 @@
+.intro-demo {
+  margin: 24px 0;
+  border: 2px solid var(--ink);
+  background: var(--page);
+}
+.intro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+.intro-controls:empty { display: none; }
+.intro-controls button {
+  padding: 9px 13px;
+  border: 1px solid var(--leaf);
+  background: var(--page);
+  color: var(--ink);
+  font: 650 14px/1.35 var(--body);
+  cursor: pointer;
+}
+.intro-controls button[aria-pressed="true"] { background: var(--leaf); color: white; }
+.intro-controls button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.intro-panel { padding: clamp(12px, 3vw, 22px); min-width: 0; }
+.intro-panel[hidden] { display: none; }
+.intro-panel > :first-child { margin-top: 0; }
+.intro-panel > :last-child { margin-bottom: 0; }
+.intro-table { overflow-x: auto; margin: 16px 0; }
+.intro-table table { margin: 0; }
+.intro-table th, .intro-table td { min-width: 62px; }
+.intro-table caption { text-align: left; padding: 0 0 8px; font-weight: 650; }
+.intro-table mark { padding: 2px 3px; background: var(--leaf-pale); color: var(--ink); font-weight: 700; }
