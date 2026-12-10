@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400;1,7..72,700&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../intro-lecture.css">
+  <script src="../intro-lecture.js" defer></script>
   <style>
     .insert-flow { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr) auto minmax(0,1fr); gap:12px; align-items:center; padding:20px; border:1px solid var(--rule); background:var(--leaf-pale); border-radius:8px; }
     .insert-flow > div { min-width:0; padding:12px; background:var(--page); border:1px solid var(--rule); border-radius:6px; }
@@ -39,7 +41,7 @@
     <section class="gist" aria-label="Задача главы"><p class="gist__head">Что предстоит решить</p><p>В таблицу корзины нужно добавить строки с одинаковыми столбцами. Сначала отправим одну строку, затем несколько строк одной командой. После этого скопируем часть данных запросом и сравним части MergeTree.</p><ol class="route" aria-label="Шаги главы"><li><a href="#s2"><b>Подготовить</b><small>таблица и DEFAULT</small></a></li><li><a href="#s3"><b>VALUES</b><small>одна строка</small></a></li><li><a href="#s4"><b>Пачка</b><small>три строки</small></a></li><li><a href="#s6"><b>SELECT</b><small>копия результата</small></a></li><li><a href="#s7"><b>Части</b><small>что записал MergeTree</small></a></li></ol></section>
 
     <nav class="contents"><b>В этой главе</b><ol>
-      <li><a href="#s1">Что делает INSERT</a></li><li><a href="#s2">Подготовить таблицу</a></li><li><a href="#s3">Шаг 1. Вставить одну строку</a></li><li><a href="#s4">Шаг 2. Вставить пачку</a></li><li><a href="#s5">Как сервер сопоставляет столбцы</a></li><li><a href="#s6">Шаг 3. Вставить результат SELECT</a></li><li><a href="#s7">Одна вставка — одна часть</a></li><li><a href="#s8">Частые ошибки</a></li><li><a href="#s9">Проверьте себя</a></li><li><a href="#s10">Шпаргалка и итог</a></li>
+      <li><a href="#s1">Что делает INSERT</a></li><li><a href="#s2">Подготовить таблицу</a></li><li><a href="#s3">Шаг 1. Вставить одну строку</a></li><li><a href="#s4">Шаг 2. Вставить пачку</a></li><li><a href="#s5">Как сервер сопоставляет столбцы</a></li><li><a href="#s6">Шаг 3. Вставить результат SELECT</a></li><li><a href="#s7">Части после трёх вставок</a></li><li><a href="#ticket-insert">Загрузка событий техподдержки</a></li><li><a href="#s8">Частые ошибки</a></li><li><a href="#s9">Проверьте себя</a></li><li><a href="#s10">Шпаргалка и итог</a></li>
     </ol></nav>
 
     <h2 id="s1"><span class="sec">§1</span>Что делает INSERT</h2>
@@ -120,18 +122,48 @@ WHERE qty &gt;= 2;</pre></figure>
     <figure class="shot"><img loading="lazy" src="../../shots/15-03-parts.png" alt="system.parts показывает insert_copy с частью на 2 строки и insert_lesson с частями на 1 и 2 строки"><figcaption>system.parts: три активные части, созданные разными вставками</figcaption></figure>
     <p>В кадре столбец <code>table</code> различает две таблицы. У <code>insert_lesson</code> видны части на 1 и 2 строки. У <code>insert_copy</code> видна одна часть на 2 строки. Число частей не равно числу строк: одна пачка содержит несколько строк.</p>
     <figure class="pic"><svg viewBox="0 0 880 190" role="img" aria-label="Три INSERT создают три части: insert_lesson получает части на 1 и 2 строки, insert_copy — часть на 2 строки"><text class="tb" x="18" y="25">запросы</text><rect class="sc-box" x="18" y="42" width="208" height="34" rx="4"/><text class="tm tc" x="122" y="64">одна строка</text><rect class="sc-box" x="18" y="86" width="208" height="34" rx="4"/><text class="tm tc" x="122" y="108">пачка 2 строки</text><rect class="sc-box" x="18" y="130" width="208" height="34" rx="4"/><text class="tm tc" x="122" y="152">INSERT SELECT</text><path class="sc-arrow" d="M250 103 L334 103 M327 97 L334 103 L327 109"/><rect class="sc-acc" x="360" y="35" width="218" height="136" rx="6"/><text class="tb tc" x="469" y="63">активные части</text><text class="t tc" x="469" y="91">insert_lesson: 1</text><text class="t tc" x="469" y="117">insert_lesson: 2</text><text class="t tc" x="469" y="143">insert_copy: 2</text><path class="sc-arrow" d="M602 103 L686 103 M679 97 L686 103 L679 109"/><rect class="sc-warm" x="712" y="48" width="150" height="110" rx="6"/><text class="tb tc" x="787" y="77">system.parts</text><text class="t tc" x="787" y="105">table</text><text class="t tc" x="787" y="129">rows</text></svg><figcaption>Части MergeTree после трёх вариантов INSERT</figcaption></figure>
-    <p>Схема связывает команды с наблюдаемым состоянием системной таблицы. На большом объёме части затем могут объединяться фоновыми слияниями. Здесь важно другое: одна пачка содержит несколько строк, поэтому число частей не равно числу строк.</p>
+    <p>Схема связывает команды с наблюдаемым состоянием системной таблицы. Части могут объединяться в фоне и в маленькой таблице. На другом наборе одна вставка может создать несколько частей, например если её строки попадают в разные партиции. Асинхронный буфер может собрать несколько INSERT в одну запись. Поэтому <code>system.parts</code> показывает активные части на момент запроса, а историю команд нужно искать отдельно.</p>
+
+
+    <h3 id="ticket-insert">Как задержавшееся событие попадает в отчёт</h3>
+    <p>В <a href="../14-create-table/index.html#ticket-schema">главе 1.4</a> мы описали таблицу <code>sandbox.ticket_events_lesson</code>. Возьмём пустой экземпляр этой таблицы. Сначала загрузим пять событий, которые в <a href="../v03-put-dannyh/index.html">В.3</a> были доступны к 10:06. Событие 705 пока в пути.</p>
+    <figure class="code" id="ticket-first"><figcaption><span>SQL</span><span>Пакет, доступный к 10:06</span></figcaption><pre>INSERT INTO sandbox.ticket_events_lesson
+    (event_id, ticket_id, event_time, zone, event_type)
+VALUES
+    (701, 42, '2026-10-01 10:00:00', 'lab', 'opened'),
+    (702, 43, '2026-10-01 10:01:00', 'classroom', 'opened'),
+    (703, 44, '2026-10-01 10:02:00', 'lab', 'opened'),
+    (704, 44, '2026-10-01 10:03:00', 'lab', 'started'),
+    (706, 43, '2026-10-01 10:05:00', 'classroom', 'started');</pre></figure>
+    <figure class="code" id="ticket-report"><figcaption><span>SQL</span><span>Проверить переходы в работу в лабораториях</span></figcaption><pre>SELECT count() AS rows, uniqExact(event_id) AS distinct_events
+FROM sandbox.ticket_events_lesson
+WHERE zone = 'lab' AND event_type = 'started';</pre></figure>
+    <p>В этой группе пока одно событие, 704. Теперь дошло 705. Добавим эту строку и снова выполним проверку. При этом в самой записи сохраняем исходное время 10:04.</p>
+    <figure class="code" id="ticket-late"><figcaption><span>SQL</span><span>Доставить событие 705</span></figcaption><pre>INSERT INTO sandbox.ticket_events_lesson
+    (event_id, ticket_id, event_time, zone, event_type)
+SETTINGS insert_deduplicate = 0
+VALUES
+    (705, 42, '2026-10-01 10:04:00', 'lab', 'started');</pre></figure>
+    <p>На переключателях видны результаты после пакета, после запоздавшей вставки и после её повтора. В этой учебной вставке <code>insert_deduplicate = 0</code> отключает защиту от повторной доставки. Поэтому повтор того же запроса позволяет воспроизвести ошибку отчёта. Такую проверку проводят только на учебной копии.</p>
+    <div class="intro-demo" data-demo><div class="intro-controls" aria-label="Состояние загрузки заявок"></div><section class="intro-panel" data-view="Пакет уже загружен"><h3>Пакет уже загружен</h3><p><strong>В группе одна строка и один уникальный ID.</strong> В отчёт попало только 704. Событие 706 более позднее, но оно относится к аудиториям и не меняет этот итог.</p></section><section class="intro-panel" data-view="Дошло событие 705"><h3>Дошло событие 705</h3><p><strong>Две строки и два уникальных ID.</strong> В отчёте учтены 704 и 705. Время события 705 раньше времени 706, хотя вставка пришла позднее.</p></section><section class="intro-panel" data-view="Событие вставили ещё раз"><h3>Событие вставили ещё раз</h3><p><strong>Три строки и два уникальных ID.</strong> Запрос <code>GROUP BY event_id</code> покажет один экземпляр 704 и два экземпляра 705. Повтор строки завышает отчёт, хотя переход в работе остался один.</p></section></div>
+    <figure class="code" id="ticket-audit"><figcaption><span>SQL</span><span>Посчитать экземпляры каждого события</span></figcaption><pre>SELECT event_id, count() AS copies
+FROM sandbox.ticket_events_lesson
+WHERE zone = 'lab' AND event_type = 'started'
+GROUP BY event_id
+ORDER BY event_id;</pre></figure>
+    <p>Повтор меняет число строк, а число уникальных событий остаётся прежним. Для нашего журнала проверка по <code>event_id</code> показывает, какой именно переход учли дважды. Простая дедупликация по ID в отчёте не обнаружит пропуск другого события. Для проверки полноты сравниваем состав с источником.</p>
+    <p><a href="https://clickhouse.com/docs/sql-reference/statements/insert-into">Документация INSERT</a> · <a href="https://clickhouse.com/docs/operations/system-tables/parts">Таблица system.parts</a></p>
 
     <h2 id="s8"><span class="sec">§8</span>Частые ошибки</h2>
     <details class="err"><summary>Число значений не совпало с числом столбцов<small>NUMBER_OF_COLUMNS_DOESNT_MATCH</small></summary><p>Сверьте список после имени таблицы и каждую строку после <code>VALUES</code>. Уберите лишнее значение или добавьте нужный столбец с подходящим значением.</p></details>
     <details class="err"><summary>Значение не помещается в тип<small>TYPE_MISMATCH или ошибка преобразования</small></summary><p>Проверьте тип через <code>DESCRIBE sandbox.insert_lesson</code>. Количество для <code>UInt16</code> должно быть в его диапазоне, а текст передаётся в кавычках.</p></details>
-    <details class="err"><summary>Повторно запустили INSERT<small>SELECT count() FROM sandbox.insert_lesson</small></summary><p>MergeTree не считает одинаковые строки ошибкой. Повторная команда добавит их ещё раз. Перед повтором опыта выполните подготовительный <code>DROP TABLE</code> и <code>CREATE TABLE</code>.</p></details>
+    <details class="err"><summary>Повторно запустили INSERT<small>SELECT count() FROM sandbox.insert_lesson</small></summary><p>Ключ MergeTree допускает одинаковые значения. Без дедупликации вставок повторная команда добавит строки ещё раз. Перед повтором опыта выполните подготовительный <code>DROP TABLE</code> и <code>CREATE TABLE</code>.</p></details>
     <details class="err"><summary>INSERT SELECT создал пустую копию</summary><p>Проверьте условие <code>WHERE</code> и запрос источника отдельно. Сначала выполните <code>SELECT id, product_id, qty, note FROM sandbox.insert_lesson WHERE qty &gt;= 2</code>. Затем добавьте этот запрос после <code>INSERT INTO</code>.</p></details>
     <details class="err"><summary>Ожидали порядок вставки в ответе</summary><p>Порядок ответа задаёт <code>ORDER BY</code> в запросе чтения. Ключ MergeTree определяет порядок хранения внутри частей, но сам по себе не является гарантией порядка выдачи.</p></details>
 
     <h2 id="s9"><span class="sec">§9</span>Проверьте себя</h2>
     <details><summary>В таблицу нужно добавить пять строк с одинаковыми столбцами. Какой вариант отправит их одной командой?</summary><p>Одна команда <code>INSERT INTO … VALUES</code> с пятью строками в круглых скобках, разделёнными запятыми.</p></details>
-    <details><summary>Почему в кадре parts у одной таблицы показаны две строки?</summary><p>Первая вставка добавила одну строку и создала часть на 1 строку. Вторая вставка добавила две строки одной пачкой и создала часть на 2 строки. Число частей соответствует порциям вставки. Одна порция может содержать несколько строк.</p></details>
+    <details><summary>Почему в кадре parts у одной таблицы показаны две строки?</summary><p>Первая вставка добавила одну строку и создала часть на 1 строку. Вторая вставка добавила две строки одной пачкой и создала часть на 2 строки. Мы видим части именно в момент снимка. После фонового слияния эти две части могут превратиться в одну часть на 3 строки.</p></details>
     <details><summary>Что попадёт в insert_copy при условии qty &gt;= 2?</summary><p>Строки с id 1 и 2. У них количество 2 и 4; строка id 3 с количеством 1 условие не проходит.</p></details>
     <details><summary>Что изменится, если в INSERT не передать note?</summary><p>Для созданной таблицы сервер применит <code>DEFAULT 'не указано'</code>. Это правило действует, если способ вставки разрешает заполнение пропущенного столбца по умолчанию.</p></details>
     <h3>Самостоятельно: перенести крупные заказы</h3>
@@ -142,7 +174,7 @@ WHERE qty &gt;= 2;</pre></figure>
     <h2 id="s10"><span class="sec">§10</span>Шпаргалка и итог</h2>
     <div class="cheat"><div><b>Одна строка</b><code>INSERT INTO db.t (a, b) VALUES (1, 'x')</code></div><div><b>Пачка</b><code>VALUES (1, 'x'), (2, 'y')</code></div><div><b>Из запроса</b><code>INSERT INTO dst SELECT … FROM src</code></div><div><b>Проверить</b><code>SELECT * FROM db.t ORDER BY id</code><code>SELECT table, rows FROM system.parts</code></div></div>
     <div class="glossary"><article class="gl"><div class="gl__text"><h3>Пачка<i>batch</i></h3><p class="gl__def">Несколько строк, отправленных одной командой INSERT.</p><p class="gl__ex"><b>Пример</b>две строки с id 1 и 2 в одном <code>VALUES</code>.</p><p class="gl__where"><b>Где</b>§4</p></div><figure class="gl__pic"><svg viewBox="0 0 260 130" role="img" aria-label="Две строки входят в одну пачку"><rect class="sc-box" x="20" y="22" width="90" height="30" rx="4"/><text class="t tc" x="65" y="42">строка 1</text><rect class="sc-box" x="20" y="70" width="90" height="30" rx="4"/><text class="t tc" x="65" y="90">строка 2</text><path class="sc-arrow" d="M126 61 L156 61 M149 55 L156 61 L149 67"/><rect class="sc-acc" x="172" y="40" width="68" height="42" rx="4"/><text class="t tc" x="206" y="65">batch</text></svg></figure></article><article class="gl"><div class="gl__text"><h3>INSERT SELECT</h3><p class="gl__def">Добавление результата запроса в другую таблицу.</p><p class="gl__ex"><b>Пример</b><code>WHERE qty &gt;= 2</code> оставил две строки.</p><p class="gl__where"><b>Где</b>§6</p></div><figure class="gl__pic"><svg viewBox="0 0 260 130" role="img" aria-label="Фильтр передаёт две строки в другую таблицу"><rect class="sc-ink" x="12" y="40" width="78" height="46" rx="4"/><text class="tw tc" x="51" y="67">source</text><path class="sc-arrow" d="M98 63 L136 63 M129 57 L136 63 L129 69"/><rect class="sc-warm" x="148" y="40" width="100" height="46" rx="4"/><text class="tm tc" x="198" y="67">destination</text></svg></figure></article></div>
-    <p>Итог главы: <code>VALUES</code> добавляет записанные вручную строки, пачка объединяет несколько строк одной командой, а <code>INSERT SELECT</code> переносит результат запроса. В MergeTree каждая вставка становится отдельной частью, поэтому размер пачки влияет на число частей.</p>
+    <p>Итог главы: <code>VALUES</code> добавляет записанные вручную строки, пачка объединяет несколько строк одной командой, а <code>INSERT SELECT</code> переносит результат запроса. В показанном запуске небольшая синхронная пачка создала одну часть. На рабочей нагрузке число активных частей зависит от размера блоков, партиций и слияний.</p>
     <p>Следующая тема собирает запрос чтения из пяти частей: столбцы, выражение, условие, порядок и ограничение результата.</p>
 
     <div class="pager"><a href="../14-create-table/index.html">← 1.4 CREATE TABLE и движок</a><a href="../16-select/index.html">1.6 SELECT →</a></div>

@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Literata:ital,opsz,wght@0,7..72,600;0,7..72,700;1,7..72,400&family=Pixelify+Sans:wght@500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../intro-lecture.css">
+  <script src="../intro-lecture.js" defer></script>
   <style>
     @media (max-width: 600px) { figure.pic svg { min-width: 0; } }
   </style>
@@ -41,7 +43,7 @@
           <p class="gist__head">Суть за две минуты</p>
           <div class="gist__cards">
             <div><b data-n="1">Таблица = столбцы + движок</b><p>В <code>CREATE TABLE</code> перечисляют столбцы с типами и пишут <code>ENGINE</code> — как хранить строки.</p><p>Для работы почти всегда берут <code>MergeTree</code>.</p></div>
-            <div><b data-n="2">MergeTree хранит по порядку</b><p>Строки на диске лежат отсортированными по ключу <code>ORDER BY</code>.</p><p>Вставили 30, 10, 20 — прочитали 10, 20, 30.</p></div>
+            <div><b data-n="2">MergeTree сортирует внутри частей</b><p>Ключ таблицы задаёт порядок хранения. Чтобы гарантировать порядок строк в ответе, указываем <code>ORDER BY</code> в запросе чтения.</p></div>
             <div><b data-n="3">Memory живёт до перезапуска</b><p>Таблица Memory держит строки только в оперативной памяти.</p><p>После перезапуска сервера: MergeTree — 4 строки, Memory — 0.</p></div>
           </div>
           <ol class="route" aria-label="Шаги главы">
@@ -63,7 +65,7 @@
             <li><a href="#s5">Шаг 3. Та же таблица на Memory</a></li>
             <li><a href="#s6">Шаг 4. Перезапустить сервер</a></li>
             <li><a href="#s7">Memory или MergeTree</a></li>
-            <li><a href="#s8">Шаг 5. Ключ ORDER BY</a></li>
+            <li><a href="#s8">Шаг 5. Ключ ORDER BY</a></li><li><a href="#ticket-schema">Схема журнала техподдержки</a></li>
             <li><a href="#s9">Ещё три формы CREATE TABLE</a></li>
             <li><a href="#s10">Если не получилось</a></li>
             <li><a href="#s11">Проверьте себя</a></li>
@@ -85,13 +87,13 @@
           <p class="simple__map"><b>Что есть что:</b> стол — оперативная память, шкаф — диск. Вечерняя уборка — перезапуск сервера. Алфавит картотеки — ключ <code>ORDER BY</code>.</p>
         </details>
 
-        <p>Движков в ClickHouse десятки. Книга почти всё время работает с семейством <b>MergeTree</b> — его разбирает модуль 3. В этой главе к нему добавим отдельный движок — <b>Memory</b>, чтобы увидеть разницу.</p>
+        <p>Движков в ClickHouse десятки. Книга почти всё время работает с семейством <b>MergeTree</b> — его разбирает модуль 3. Сравним его с <code>Memory</code> на четырёх строках корзины, а затем применим тот же принцип к журналу событий техподдержки из введения.</p>
         <p>Сначала сравним место хранения и судьбу строк после перезапуска. Это поможет читать следующие команды как описание поведения таблицы.</p>
         <figure class="pic">
           <svg viewBox="0 0 880 220" role="img" aria-label="Движок определяет место хранения строк: Memory хранит в оперативной памяти, MergeTree записывает на диск и сортирует по ключу">
             <rect class="sc-ink" x="24" y="24" width="210" height="52" rx="6"/><text class="tw tc" x="129" y="56">таблица</text>
             <path class="sc-arrow" d="M244 50 L316 50 M309 44 L316 50 L309 56"/>
-            <rect class="sc-soft" x="330" y="12" width="220" height="78" rx="6"/><text class="tb tc" x="440" y="39">Memory</text><text class="t tc" x="440" y="65">ОЗУ · порядок вставки</text>
+            <rect class="sc-soft" x="330" y="12" width="220" height="78" rx="6"/><text class="tb tc" x="440" y="39">Memory</text><text class="t tc" x="440" y="65">ОЗУ · без ключа сортировки</text>
             <path class="sc-arrow" d="M244 50 L316 162 M309 156 L316 162 L309 168"/>
             <rect class="sc-acc" x="330" y="124" width="220" height="78" rx="6"/><text class="tb tc" x="440" y="151">MergeTree</text><text class="t tc" x="440" y="177">диск · ORDER BY</text>
             <rect class="sc-warm" x="604" y="124" width="246" height="78" rx="6"/><text class="tb tc" x="727" y="151">после перезапуска</text><text class="t tc" x="727" y="177">строки сохранены</text>
@@ -157,7 +159,7 @@ COMMENT 'корзины покупателей'</pre></figure>
     (30, 'p-005', 1), (10, 'p-017', 2), (20, 'p-001', 1), (10, 'p-003', 1)</pre></figure>
         <figure class="code"><figcaption><span>Play UI</span><span>прочитать</span></figcaption>
 <pre>SELECT * FROM sandbox.cart</pre></figure>
-        <figure class="shot"><img loading="lazy" src="../../shots/14-01-sorted.png" alt="Строки идут по user_id: 10 p-003, 10 p-017, 20 p-001, 30 p-005"><figcaption>Play UI · 1 — первым идёт покупатель 10, хотя вставляли его вторым; 2 — покупатель 30 стал последним</figcaption></figure>
+        <figure class="shot"><img loading="lazy" src="../../shots/14-01-sorted.png" alt="Строки идут по user_id: 10 p-003, 10 p-017, 20 p-001, 30 p-005"><figcaption>Play UI · 1 — первым идёт покупатель 10, хотя первой была строка покупателя 30; 2 — покупатель 30 стал последним</figcaption></figure>
         <span class="phase phase--read">Разбираемся</span>
         <figure class="pic">
           <svg viewBox="0 0 880 240" role="img" aria-label="Вставка 30 p-005, 10 p-017, 20 p-001, 10 p-003; на диске: 10 p-003, 10 p-017, 20 p-001, 30 p-005">
@@ -177,11 +179,11 @@ COMMENT 'корзины покупателей'</pre></figure>
           </svg>
           <figcaption>одна вставка в MergeTree: строки раскладываются по ключу</figcaption>
         </figure>
-        <p>MergeTree при каждой вставке раскладывает строки по ключу <code>ORDER BY</code> и в таком виде пишет на диск. Ключ из двух столбцов работает как словарь: сначала по первой букве, при равенстве — по второй. У покупателя 10 два товара, и между собой они идут по <code>product_id</code>.</p>
+        <p>MergeTree упорядочивает строки по ключу <code>ORDER BY</code> внутри каждой записываемой части. Ключ из двух столбцов работает как словарь: сначала по первой букве, при равенстве — по второй. У покупателя 10 два товара, и между собой они идут по <code>product_id</code>.</p>
         <p class="check">первая строка — <code>10</code>, <code>p-003</code>, последняя — <code>30</code>, <code>p-005</code>.</p>
         <details class="more">
           <summary>можно ли на это рассчитывать</summary>
-          <p>Нет. Каждая вставка ложится на диск отдельной отсортированной <b>частью</b>. Две вставки — две части, и при чтении сервер может выдать сначала одну, потом другую. Позже он сливает части в одну, отсюда и название Merge Tree — «дерево слияний». Порядок в ответе гарантирует только <code>ORDER BY</code> в самом запросе <code>SELECT</code> — глава 1.6. Части и слияния подробно разбирает глава 3.2.</p>
+          <p>На этом кадре запрос прочитал небольшой набор из одной части, и строки вышли в порядке ключа. При чтении нескольких частей сервер может обрабатывать их параллельно. Фоновые слияния меняют состав частей. Если ответ должен идти по покупателям, пишем <code>ORDER BY user_id, product_id</code> в самом запросе <code>SELECT</code>. При равных значениях ключа ответа добавляем поле, которое различает строки.</p>
         </details>
 
         <h2 id="s5"><span class="sec">§5</span>Шаг 3. Та же таблица на Memory</h2>
@@ -202,24 +204,24 @@ ENGINE = Memory</pre></figure>
 3. │      20 │ p-001      │   1 │
 4. │      10 │ p-003      │   1 │
    └─────────┴────────────┴─────┘</pre></figure>
-        <p>У Memory нет <code>ORDER BY</code>: строки лежат в том порядке, в каком пришли. Хранятся они в оперативной памяти сервера.</p>
-        <p>Сравним входной порядок с результатом чтения. Здесь запрос не сортирует строки, поэтому виден порядок, который сохранил Memory.</p>
+        <p>У Memory нет ключа сортировки. Строки хранятся в оперативной памяти сервера.</p>
+        <p>В показанном запуске запрос вернул строки в порядке входной пачки. Для гарантированного порядка в ответе и здесь нужен <code>ORDER BY</code> в запросе.</p>
         <figure class="pic">
-          <svg viewBox="0 0 880 210" role="img" aria-label="Memory сохраняет четыре строки в порядке вставки: 30, 10, 20, 10">
+          <svg viewBox="0 0 880 210" role="img" aria-label="В опыте с Memory запрос вернул строки 30, 10, 20, 10">
             <text class="tb" x="18" y="24">вставили</text>
             <rect class="sc-box" x="18" y="40" width="178" height="32" rx="4"/><text class="tm tc" x="107" y="61">30 · p-005</text>
             <rect class="sc-box" x="18" y="78" width="178" height="32" rx="4"/><text class="tm tc" x="107" y="99">10 · p-017</text>
             <rect class="sc-box" x="18" y="116" width="178" height="32" rx="4"/><text class="tm tc" x="107" y="137">20 · p-001</text>
             <rect class="sc-box" x="18" y="154" width="178" height="32" rx="4"/><text class="tm tc" x="107" y="175">10 · p-003</text>
             <path class="sc-arrow" d="M222 114 L352 114 M345 108 L352 114 L345 120"/>
-            <rect class="sc-soft" x="380" y="68" width="206" height="92" rx="6"/><text class="tb tc" x="483" y="97">Memory</text><text class="t tc" x="483" y="123">порядок вставки</text><text class="t tc" x="483" y="145">без ключа сортировки</text>
+            <rect class="sc-soft" x="380" y="68" width="206" height="92" rx="6"/><text class="tb tc" x="483" y="97">Memory</text><text class="t tc" x="483" y="123">данные в ОЗУ</text><text class="t tc" x="483" y="145">без ключа сортировки</text>
             <path class="sc-arrow" d="M610 114 L696 114 M689 108 L696 114 L689 120"/>
             <text class="tb" x="720" y="92">прочитали</text><text class="tm" x="720" y="122">30 → 10 → 20 → 10</text><text class="t" x="720" y="148">тот же порядок</text>
           </svg>
-          <figcaption>Memory возвращает строки в порядке вставки</figcaption>
+          <figcaption>В этом запуске порядок ответа совпал с входной пачкой</figcaption>
         </figure>
-        <p>На схеме четыре строки проходят через Memory без сортировки. Поэтому результат повторяет последовательность 30, 10, 20, 10. После перезапуска этот набор исчезнет; проверим это отдельно.</p>
-        <p class="check">строки в порядке вставки: 30, 10, 20, 10.</p>
+        <p>В этом запуске увидели 30, 10, 20, 10. После перезапуска изменится более важное свойство — наличие строк. Проверим это отдельно.</p>
+        <p class="check">сохранены четыре строки. В показанном ответе их порядок — 30, 10, 20, 10.</p>
 
         <h2 id="s6"><span class="sec">§6</span>Шаг 4. Перезапустить сервер</h2>
         <p class="purpose"><b>Зачем этот шаг</b>Проверим основное отличие: что останется в таблицах, если сервер перезапустится — после обновления, сбоя или перезагрузки компьютера.</p>
@@ -244,7 +246,7 @@ WHERE database = 'sandbox'</pre></figure>
             <tbody>
               <tr><td>где строки</td><td>в оперативной памяти</td><td>на диске, сжатые</td></tr>
               <tr><td>после перезапуска</td><td>пусто</td><td>всё на месте</td></tr>
-              <tr><td>порядок хранения</td><td>как вставили</td><td>по ключу <code>ORDER BY</code></td></tr>
+              <tr><td>порядок хранения</td><td>без ключа сортировки</td><td>по ключу <code>ORDER BY</code> внутри частей</td></tr>
               <tr><td>сколько данных</td><td>сколько поместится в память</td><td>миллиарды строк</td></tr>
               <tr><td>когда брать</td><td>маленький временный справочник, опыты</td><td>всё остальное</td></tr>
             </tbody>
@@ -265,13 +267,31 @@ WHERE database = 'sandbox'</pre></figure>
             </tbody>
           </table>
         </div>
-        <p>Если сортировать незачем, пишут <code>ORDER BY tuple()</code> — «пустой ключ»: строки лежат в порядке вставки.</p>
+        <p>Если ключ сортировки не нужен, используют <code>ORDER BY tuple()</code>. Пустой ключ не задаёт порядок строк в ответе.</p>
         <p class="check">для <code>sandbox.cart</code> вы можете объяснить ключ: корзину почти всегда открывают для одного покупателя.</p>
         <details class="more">
           <summary>что будет, если ORDER BY забыть</summary>
-          <p>Сервер 26.8 создаст таблицу без ошибки и сам допишет <code>ORDER BY tuple()</code> — так велит его настройка <code>create_table_empty_primary_key_by_default</code>, по умолчанию она включена. Проверить можно командой <code>SHOW CREATE TABLE</code>. Таблица без ключа работает, но сервер не сможет пропускать куски при поиске. В старых версиях ClickHouse без <code>ORDER BY</code> была ошибка, поэтому в книге ключ пишется всегда.</p>
+          <p>Сервер 26.8 создаст таблицу без ошибки и сам допишет <code>ORDER BY tuple()</code> — так велит его настройка <code>create_table_empty_primary_key_by_default</code>, по умолчанию она включена. Проверить можно командой <code>SHOW CREATE TABLE</code>. С пустым ключом первичный индекс не поможет отсеять гранулы по значениям столбцов. В старых версиях ClickHouse без <code>ORDER BY</code> была ошибка, поэтому в книге ключ пишется всегда.</p>
           <p>В ключ нельзя ставить <code>Nullable</code>-столбец — об этом глава 1.3. Выбор ключа на настоящих замерах — глава 3.4.</p>
         </details>
+
+
+        <h3 id="ticket-schema">Из вопроса отчёта в схему журнала</h3>
+        <p>В <a href="../v01-chto-takoe-clickhouse/index.html">В.1</a> отчёт по техподдержке выбирал события за период и группировал их по зоне и типу. Теперь можем создать его таблицу. Одна строка означает один переход, например событие 705 — заявку №42 взяли в работу в 10:04 UTC.</p>
+        <figure class="code" id="ticket-ddl"><figcaption><span>SQL</span><span>Создать журнал для следующей главы</span></figcaption><pre>CREATE TABLE sandbox.ticket_events_lesson (
+    event_id UInt32,
+    ticket_id UInt32,
+    event_time DateTime('UTC'),
+    zone LowCardinality(String),
+    event_type LowCardinality(String)
+)
+ENGINE = MergeTree
+ORDER BY (event_time, zone, event_id);</pre></figure>
+        <p><code>event_id</code> отличает события, <code>ticket_id</code> связывает их с заявкой, а время позволяет отнести факт к нужному периоду. Зона и тип имеют небольшой набор повторяющихся значений, поэтому для них указан <code>LowCardinality(String)</code>. Часовой пояс UTC задаёт единое правило для ввода и отображения времени в этой колонке.</p>
+        <p>Переключите вопрос и посмотрите, какой порядок помогает читать данные. Выбор ключа зависит от обычных запросов к таблице. На шести событиях видно, что оказывается рядом. Фактический выигрыш проверяют на рабочем объёме.</p>
+        <div class="intro-demo" data-demo><div class="intro-controls" aria-label="Вопрос к журналу"></div><section class="intro-panel" data-view="Отчёт за период"><h3>Отчёт за период</h3><p>Ключ <code>(event_time, zone, event_id)</code> помещает соседние минуты рядом. Например, для интервала с 10:03 до 10:05 нужны события <strong>704 и 705</strong>. На большой истории разреженный индекс помогает пропускать гранулы вне периода.</p><p><strong>Фрагмент порядка внутри части:</strong> 703 в 10:02 → <mark>704 в 10:03 → 705 в 10:04</mark> → 706 в 10:05.</p></section><section class="intro-panel" data-view="История заявки №42"><h3>История заявки №42</h3><p>Для чтения истории конкретной заявки первым полем ключа мог бы стать <code>ticket_id</code>. Тогда переходы одной заявки располагаются рядом внутри части.</p><p><strong>Фрагмент порядка внутри части:</strong> <mark>№42: 701 → 705</mark> · №43: 702 → 706 · №44: 703 → 704.</p></section><section class="intro-panel" data-view="Порядок строк в отчёте"><h3>Порядок строк в отчёте</h3><p>Представим две части: <code>[701, 703, 705]</code> и <code>[702, 704, 706]</code>. Каждая упорядочена по времени. Когда запрос читает их параллельно, порядок выдачи без сортировки не задан. Требование показать новые события первыми пишем в самом запросе: <code>ORDER BY event_time DESC, event_id DESC</code>.</p></section></div>
+        <p><code>ORDER BY (event_time, zone, event_id)</code> в описании таблицы задаёт ключ сортировки. В этой схеме он же используется для разреженного первичного индекса, поскольку отдельный <code>PRIMARY KEY</code> не указан. Такой индекс помогает читать диапазоны и допускает одинаковые ключи. Чтобы посчитать событие 705 ровно один раз, отдельно контролируем повторы при вставке. Это увидим в <a href="../15-insert/index.html#ticket-insert">следующей главе</a>.</p>
+        <p><a href="https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree">Документация MergeTree</a> · <a href="https://clickhouse.com/docs/sql-reference/statements/select/order-by">Порядок строк в SELECT</a></p>
 
         <h2 id="s9"><span class="sec">§9</span>Ещё три формы CREATE TABLE</h2>
         <p class="purpose"><b>Зачем это знать</b>Три варианта команды, которые часто встречаются в скриптах.</p>
@@ -314,7 +334,7 @@ COMMENT 'корзины покупателей'</pre></figure>
         <details class="err"><summary>Пропущена запятая между столбцами<small>Code: 62. DB::Exception: Syntax error: failed at position 38 (qty): qty UInt16) ENGINE = MergeTree ORDER BY id. Expected one of: … Comma, ClosingRoundBracket. (SYNTAX_ERROR)</small></summary><p>Запрос был <code>(id UInt32 qty UInt16)</code>. После типа сервер ждал запятую (<code>Comma</code>) или скобку, а встретил <code>qty</code>.</p></details>
         <details class="err"><summary>Nullable в ключе<small>Code: 44. DB::Exception: Sorting key contains nullable columns, but merge tree setting `allow_nullable_key` is disabled. (ILLEGAL_COLUMN)</small></summary><p>Столбец ключа должен быть обычного типа — глава <a href="../13-pustoe-znachenie/index.html">1.3</a>.</p></details>
         <details class="err"><summary>Таблица Memory опустела<small>SELECT count() FROM sandbox.cart_mem → 0</small></summary><p>Сервер перезапускался: Memory держит строки только в памяти (<a href="#s6">§6</a>). Для данных, которые нужны дольше, — MergeTree.</p></details>
-        <details class="err"><summary>Строки в ответе не по ключу<small>SELECT * FROM … — порядок другой, чем в книге</small></summary><p>Вставок было несколько, и части ещё не слились. Нужен порядок — допишите <code>ORDER BY</code> в <code>SELECT</code>.</p></details>
+        <details class="err"><summary>Строки в ответе не по ключу<small>SELECT * FROM … — порядок другой, чем в книге</small></summary><p>Без <code>ORDER BY</code> в <code>SELECT</code> порядок ответа не задан. Укажите нужные столбцы сортировки в запросе.</p></details>
 
         <h2 id="s11"><span class="sec">§11</span>Проверьте себя</h2>
         <details>
@@ -323,7 +343,7 @@ COMMENT 'корзины покупателей'</pre></figure>
         </details>
         <details>
           <summary>Вставили в MergeTree с ключом <code>ORDER BY qty</code> строки с qty 5, 1, 3 одной вставкой. В каком порядке их вернёт <code>SELECT *</code>?</summary>
-          <p>1, 3, 5: одна вставка ложится на диск одной частью, отсортированной по ключу. Но гарантирует порядок только <code>ORDER BY</code> в запросе.</p>
+          <p>Порядок ответа <code>SELECT *</code> не задан. Если эти строки записаны в одну часть, внутри неё они лежат как 1, 3, 5. Чтобы получить именно такой ответ, добавьте <code>ORDER BY qty</code> в запрос.</p>
         </details>
         <details>
           <summary>Почему после перезапуска таблица Memory есть, а строк в ней нет?</summary>
@@ -386,7 +406,7 @@ COMMENT 'корзины покупателей'</pre></figure>
           <article class="gl" id="g-memory">
             <div class="gl__text">
               <h3>Memory</h3>
-              <p class="gl__def">Движок, который держит строки в оперативной памяти в порядке вставки. После перезапуска сервера таблица остаётся пустой.</p>
+              <p class="gl__def">Движок, который держит строки в оперативной памяти. После перезапуска сервера таблица остаётся пустой.</p>
               <p class="gl__ex"><b>Пример</b><code>sandbox.cart_mem</code>: 4 строки до перезапуска, 0 после.</p>
               <p class="gl__where"><b>Где</b>§5, §6</p>
             </div>
@@ -408,7 +428,7 @@ COMMENT 'корзины покупателей'</pre></figure>
               <p class="gl__ex"><b>Пример</b>4 строки <code>sandbox.cart</code> — одна часть <code>all_1_1_0</code>.</p>
               <p class="gl__where"><b>Где</b>§4, глава 3.2</p>
             </div>
-            <figure class="gl__pic"><svg viewBox="0 0 260 130" role="img" aria-label="Три вставки — три части"><rect class="sc-acc" x="20" y="40" width="64" height="48" rx="4"/><text class="t tc" x="52" y="69">часть 1</text><rect class="sc-acc" x="98" y="40" width="64" height="48" rx="4"/><text class="t tc" x="130" y="69">часть 2</text><rect class="sc-acc" x="176" y="40" width="64" height="48" rx="4"/><text class="t tc" x="208" y="69">часть 3</text></svg></figure>
+            <figure class="gl__pic"><svg viewBox="0 0 260 130" role="img" aria-label="Три активные части MergeTree"><rect class="sc-acc" x="20" y="40" width="64" height="48" rx="4"/><text class="t tc" x="52" y="69">часть 1</text><rect class="sc-acc" x="98" y="40" width="64" height="48" rx="4"/><text class="t tc" x="130" y="69">часть 2</text><rect class="sc-acc" x="176" y="40" width="64" height="48" rx="4"/><text class="t tc" x="208" y="69">часть 3</text></svg></figure>
           </article>
         </div>
         </details>
@@ -417,7 +437,7 @@ COMMENT 'корзины покупателей'</pre></figure>
         <ul class="short">
           <li><code>CREATE TABLE база.имя (столбцы) ENGINE = … ORDER BY …</code>; у столбцов и таблицы может быть <code>COMMENT</code>.</li>
           <li>Движок задаёт, как хранятся строки. Основной — MergeTree, для опытов — Memory.</li>
-          <li>MergeTree пишет каждую вставку на диск, отсортированной по ключу <code>ORDER BY</code>.</li>
+          <li>MergeTree записывает данные частями и сортирует строки внутри каждой части по ключу <code>ORDER BY</code>.</li>
           <li>Memory держит строки в памяти: после перезапуска таблица пустая.</li>
           <li>В ключ ставят столбцы, по которым чаще всего ищут. Без ключа — <code>ORDER BY tuple()</code>.</li>
         </ul>

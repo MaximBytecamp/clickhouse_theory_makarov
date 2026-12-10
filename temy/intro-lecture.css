@@ -31,3 +31,12 @@
 .intro-table th, .intro-table td { min-width: 62px; }
 .intro-table caption { text-align: left; padding: 0 0 8px; font-weight: 650; }
 .intro-table mark { padding: 2px 3px; background: var(--leaf-pale); color: var(--ink); font-weight: 700; }
+
+.leaf > pre,
+.intro-panel > pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 14px;
+  background: var(--paper);
+  font: 400 14px/1.6 var(--mono);
+}
