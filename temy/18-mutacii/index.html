@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1C1A24">
+  <title>1.8 Изменить и удалить строки в ClickHouse · Справочник по ClickHouse</title>
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../intro-lecture.css?v=558c657">
+  <script src="../intro-lecture.js" defer></script>
+</head>
+<body class="lecture-page">
+<div class="book"><div class="book__body"><main class="leaf">
+  <div class="running"><p class="eyebrow"><a href="../../index.html">Справочник по ClickHouse</a> · модуль 1 · первые данные</p><p class="running__folio">Глава 1.8</p></div>
+  <header class="chapter-head"><h1>Изменить и удалить строки в ClickHouse</h1></header>
+  <p>Уберём повтор события 705 и исправим номер заявки у события 704. После каждой команды проверим, какие строки видит отчёт.</p>
+  <details class="lecture-contents"><summary>Содержание главы</summary><nav aria-label="Содержание главы"><ol><li><a href="#rows">Две записи о событии 705</a></li><li><a href="#delete-copy">Удаление повторной загрузки</a></li><li><a href="#correct">Заявка №44 вместо №440</a></li><li><a href="#mutations">Статус операции в system.mutations</a></li><li><a href="#clear">Удаление строки, очистка и удаление таблицы</a></li></ol></nav></details>
+  <h2 id="rows">Две записи о событии 705</h2>
+
+<p>В <a href="../17-parametry/index.html#ticket-parameter">главе 1.7</a> диспетчер выбирал зону и получал последние переходы в работу. Запрос с <code>DISTINCT</code> показал 705 один раз, хотя в ClickHouse остались две строки. Другой отчёт по-прежнему может посчитать обе через <code>count()</code>. Если нужно исправить сам журнал, сперва выясняем, какая запись лишняя.</p>
+<p>В исходном журнале из 1.5 обе копии 705 совпадали по всем показанным полям. Условие по этим полям нашло бы обе записи. Для разбора создадим отдельную таблицу, где загрузчик сохраняет номер полученной записи <code>ingest_id</code>. У первой копии 705 номер 6, у повтора — 7. Ещё одно отличие учебной копии: у события 704 при загрузке записали заявку 440, хотя в исходном журнале это заявка 44.</p>
+<details class="more"><summary>SQL для подготовки учебной таблицы</summary><p>На стенде с базой <code>sandbox</code> выполните эти команды по очереди. Если таблицу уже создавали, используйте отдельное имя или завершите предыдущий опыт.</p><figure class="code"><figcaption><span>SQL</span><span>Таблица и семь строк</span></figcaption><pre><code>CREATE TABLE sandbox.ticket_events_mutation_demo (
+    ingest_id UInt32,
+    event_id UInt32,
+    ticket_id UInt32,
+    event_time DateTime('UTC'),
+    zone LowCardinality(String),
+    event_type LowCardinality(String)
+)
+ENGINE = MergeTree
+ORDER BY (event_time, zone, event_id);
+
+INSERT INTO sandbox.ticket_events_mutation_demo
+    (ingest_id, event_id, ticket_id, event_time, zone, event_type)
+VALUES
+    (1, 701,  42, '2026-10-01 10:00:00', 'lab', 'opened'),
+    (2, 702,  43, '2026-10-01 10:01:00', 'classroom', 'opened'),
+    (3, 703,  44, '2026-10-01 10:02:00', 'lab', 'opened'),
+    (4, 704, 440, '2026-10-01 10:03:00', 'lab', 'started'),
+    (5, 706,  43, '2026-10-01 10:05:00', 'classroom', 'started'),
+    (6, 705,  42, '2026-10-01 10:04:00', 'lab', 'started'),
+    (7, 705,  42, '2026-10-01 10:04:00', 'lab', 'started');</code></pre></figure></details>
+<figure class="code"><figcaption><span>SQL</span><span>Найти обе записи до изменения</span></figcaption><pre><code>SELECT ingest_id, event_id, ticket_id, event_time
+FROM sandbox.ticket_events_mutation_demo
+WHERE event_id = 705
+ORDER BY ingest_id;</code></pre></figure>
+<div class="intro-demo" data-demo><div class="intro-controls" aria-label="Условие поиска дубля"></div>
+<section class="intro-panel" data-view="Только event_id"><h3>Только event_id</h3><div class="intro-table"><table><caption>Строки, которые найдёт <code>WHERE event_id = 705</code></caption><thead><tr><th scope="col">Загрузка</th><th scope="col">Событие</th><th scope="col">Заявка</th><th scope="col">Время UTC</th></tr></thead><tbody><tr><td>6</td><td>705</td><td>42</td><td>10:04</td></tr><tr><td>7</td><td>705</td><td>42</td><td>10:04</td></tr></tbody></table></div><p>Подходят обе строки. Если удалить по этому условию, в журнале не останется ни одной записи о переходе 705.</p></section>
+<section class="intro-panel" data-view="event_id и ingest_id"><h3>event_id и ingest_id</h3><div class="intro-table"><table><caption>Строки, которые найдёт <code>WHERE event_id = 705 AND ingest_id = 7</code></caption><thead><tr><th scope="col">Загрузка</th><th scope="col">Событие</th><th scope="col">Заявка</th><th scope="col">Время UTC</th></tr></thead><tbody><tr><td>7</td><td>705</td><td>42</td><td>10:04</td></tr></tbody></table></div><p>В учебной копии подходит только повторная загрузка 7. Запись 6 останется в журнале.</p></section>
+</div>
+<p><code>ingest_id</code> в этом примере назначил загрузчик. Сам тип <code>UInt32</code> и ключ <code>MergeTree</code> уникальность не проверяют. Перед удалением мы проверяем фактический состав строк по тому же условию, которое передадим команде.</p>
+<h2 id="delete-copy">Удаление повторной загрузки</h2>
+
+<p>В группе <code>lab / started</code> пока три строки: 704 и две записи о 705. Используем <code>DELETE FROM</code> с проверенным условием. Настройка <code>lightweight_deletes_sync = 1</code> в опыте на одном сервере позволяет дождаться завершения отметки удаления перед проверочным запросом.</p>
+<figure class="code"><figcaption><span>SQL</span><span>Исключить из выдачи запись загрузки 7</span></figcaption><pre><code>DELETE FROM sandbox.ticket_events_mutation_demo
+WHERE event_id = 705 AND ingest_id = 7
+SETTINGS lightweight_deletes_sync = 1;</code></pre></figure>
+<figure class="code"><figcaption><span>SQL</span><span>Повторить подсчёт</span></figcaption><pre><code>SELECT count() AS rows, uniqExact(event_id) AS events
+FROM sandbox.ticket_events_mutation_demo
+WHERE zone = 'lab' AND event_type = 'started';</code></pre></figure>
+<div class="intro-table"><table><caption>Что возвращает запрос для лабораторий</caption><thead><tr><th scope="col">Состояние</th><th scope="col">Строки</th><th scope="col">Уникальные события</th></tr></thead><tbody><tr><td>До удаления</td><td>3</td><td>2</td></tr><tr><td>После удаления копии 7</td><td>2</td><td>2</td></tr></tbody></table></div>
+<p>Лёгкое удаление помечает строки. Обычный <code>SELECT</code> перестаёт их возвращать после применения отметки. Физически данные удаляются позднее при слиянии частей, поэтому результат запроса сам по себе говорит только о видимости строки.</p>
+<p><code>ALTER TABLE … DELETE</code> применяет другой механизм: мутация создаёт новые версии затронутых частей уже без выбранных строк. Для этого опыта достаточно лёгкого удаления. Исходные данные могут отдельно храниться в резервных копиях.</p>
+<p>Если в исходной копии два экземпляра полностью одинаковы и отдельного номера загрузки нет, приведённый фильтр составить нельзя. Для такого случая можно собрать чистую копию из подтверждённых событий и сверить её с источником.</p>
+<h2 id="correct">Заявка №44 вместо №440</h2>
+
+<p>После удаления дубля оба перехода на месте, но 704 по-прежнему привязан к заявке 440. Сверяемся с источником и меняем <code>ticket_id</code> только у ошибочной строки. В условии указываем прежнее значение, чтобы при повторе команда уже не задела исправленную запись.</p>
+<figure class="code"><figcaption><span>SQL</span><span>Исправить номер заявки</span></figcaption><pre><code>ALTER TABLE sandbox.ticket_events_mutation_demo
+UPDATE ticket_id = 44
+WHERE event_id = 704 AND ingest_id = 4 AND ticket_id = 440
+SETTINGS mutations_sync = 1;</code></pre></figure>
+<figure class="code"><figcaption><span>SQL</span><span>Проверить событие 704</span></figcaption><pre><code>SELECT ingest_id, event_id, ticket_id
+FROM sandbox.ticket_events_mutation_demo
+WHERE event_id = 704;</code></pre></figure>
+<div class="intro-table"><table><caption>Одна строка до и после исправления</caption><thead><tr><th scope="col">Момент</th><th scope="col">ingest_id</th><th scope="col">event_id</th><th scope="col">ticket_id</th></tr></thead><tbody><tr><td>До</td><td>4</td><td>704</td><td>440</td></tr><tr><td>После</td><td>4</td><td>704</td><td>44</td></tr></tbody></table></div>
+<p>Классический <code>ALTER TABLE … UPDATE</code> создаёт мутацию. ClickHouse готовит новые версии затронутых частей. Даже когда подходит одна строка, объём работы зависит от этих частей и от изменяемых столбцов. В нашей таблице <code>ticket_id</code> находится вне ключа сортировки. Колонки ключа этим способом менять нельзя.</p>
+<h2 id="mutations">Статус операции в system.mutations</h2>
+
+<p>В примере оба изменения дожидаются завершения на одном сервере. При фоновом выполнении ответ на команду может прийти до окончания работы. Тогда сначала проверяем состояние мутации и потом выполняем контрольный <code>SELECT</code>.</p>
+<figure class="code"><figcaption><span>SQL</span><span>Проверить мутации учебной таблицы</span></figcaption><pre><code>SELECT mutation_id, command, is_done, parts_to_do, latest_fail_reason
+FROM system.mutations
+WHERE database = 'sandbox' AND table = 'ticket_events_mutation_demo'
+ORDER BY create_time DESC, mutation_id DESC;</code></pre></figure>
+<p><code>is_done = 1</code> сообщает о завершении, <code>parts_to_do</code> показывает число частей, ожидающих обработки. При проблеме смотрим <code>latest_fail_reason</code>. После завершения проверяем сами данные: 705 в одном экземпляре, 704 связан с заявкой 44. Системная таблица подтверждает выполнение, а журнал — нужный результат.</p>
+<h2 id="clear">Удаление строки, очистка и удаление таблицы</h2>
+
+<div class="intro-table"><table><caption>Команды для разных задач</caption><thead><tr><th scope="col">Что нужно сделать</th><th scope="col">Команда</th><th scope="col">Что остаётся</th></tr></thead><tbody><tr><td>Убрать выбранную запись</td><td><code>DELETE FROM … WHERE …</code></td><td>Таблица и остальные строки</td></tr><tr><td>Очистить учебную таблицу</td><td><code>TRUNCATE TABLE …</code></td><td>Пустая таблица со схемой</td></tr><tr><td>Убрать учебную таблицу</td><td><code>DROP TABLE …</code></td><td>Имя таблицы больше недоступно для обычных запросов</td></tr></tbody></table></div>
+<details class="more"><summary>Команды для завершения опыта</summary><p>Выберите одну из двух команд для <code>ticket_events_mutation_demo</code>. После очистки можно снова выполнить только <code>INSERT</code>. После удаления таблицу потребуется создать заново.</p><figure class="code"><figcaption><span>SQL</span><span>Очистить строки</span></figcaption><pre><code>TRUNCATE TABLE sandbox.ticket_events_mutation_demo;</code></pre></figure><figure class="code"><figcaption><span>SQL</span><span>Удалить таблицу</span></figcaption><pre><code>DROP TABLE sandbox.ticket_events_mutation_demo;</code></pre></figure></details>
+<p>Для отчёта теперь есть чистая копия журнала: 705 встречается один раз, а 704 относится к заявке 44. Следующий шаг — собрать чтение и проверки в один скрипт, чтобы при каждом запуске получать один и тот же отчёт на одних и тех же данных.</p>
+<details class="more"><summary>Документация ClickHouse</summary><ul><li><a href="https://clickhouse.com/docs/sql-reference/statements/delete">Лёгкое удаление</a></li><li><a href="https://clickhouse.com/docs/sql-reference/statements/alter/update">ALTER TABLE UPDATE</a></li><li><a href="https://clickhouse.com/docs/operations/system-tables/mutations">system.mutations</a></li></ul></details>
+  <nav class="pager" aria-label="Соседние главы"><a href="../17-parametry/index.html">← 1.7 Параметры запроса</a><a href="../../index.html#modules">К оглавлению модуля 1 →</a></nav>
+  <div class="colophon"><span>Справочник по ClickHouse · МДК.04.01</span><span class="author-line">© Макаров Максим Николаевич</span></div>
+</main></div></div>
+<script src="../../book.js"></script>
+</body>
+</html>
