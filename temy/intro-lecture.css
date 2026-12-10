@@ -1,42 +1,101 @@
-.intro-demo {
-  margin: 24px 0;
-  border: 2px solid var(--ink);
-  background: var(--page);
+/* Оформление глав и сравнений внутри текста. */
+body.lecture-page { background: #f5f4f1; }
+.lecture-page .book { max-width: 1032px; padding: 28px clamp(0px, 3vw, 28px) 48px; }
+.lecture-page .book__body {
+  display: block;
+  border: 1px solid var(--rule);
+  box-shadow: none;
 }
+.lecture-page .leaf {
+  max-width: 900px;
+  margin-inline: auto;
+  padding: clamp(18px, 5vw, 48px);
+}
+.lecture-page .running {
+  margin-bottom: clamp(26px, 5vw, 44px);
+  border-bottom: 1px solid var(--rule);
+}
+.lecture-page .running p {
+  font: 500 13px/1.4 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lecture-page .chapter-head { margin: 0 0 22px; }
+.lecture-page .chapter-head h1 {
+  margin: 0 0 14px;
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.12;
+  hyphens: manual;
+  text-wrap: balance;
+}
+.lecture-page .lead { max-width: 65ch; }
+.lecture-page h2 { margin-top: 40px; }
+.lecture-prereq { color: var(--ink-soft); font-size: 15px; }
+.lecture-contents {
+  margin: 18px 0 28px;
+  padding: 9px 0;
+  border: 0;
+  border-block: 1px solid var(--rule);
+  background: transparent;
+}
+.lecture-contents summary { cursor: pointer; color: var(--leaf); font-size: 15px; }
+.lecture-contents ol { margin: 10px 0 4px; padding-left: 24px; }
+.lecture-contents li { padding-block: 2px; }
+.lecture-page figure.code {
+  border: 1px solid var(--rule);
+  box-shadow: none;
+}
+.intro-demo { margin: 24px 0 30px; }
 .intro-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px;
+  gap: 2px 16px;
   border-bottom: 1px solid var(--rule);
-  background: var(--paper);
 }
 .intro-controls:empty { display: none; }
 .intro-controls button {
-  padding: 9px 13px;
-  border: 1px solid var(--leaf);
-  background: var(--page);
-  color: var(--ink);
-  font: 650 14px/1.35 var(--body);
+  padding: 8px 0 7px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font: 500 14px/1.35 var(--body);
+  text-align: left;
   cursor: pointer;
 }
-.intro-controls button[aria-pressed="true"] { background: var(--leaf); color: white; }
-.intro-controls button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.intro-panel { padding: clamp(12px, 3vw, 22px); min-width: 0; }
+.intro-controls button:hover { color: var(--leaf); }
+.intro-controls button[aria-pressed="true"] { border-color: var(--leaf); color: var(--ink); font-weight: 700; }
+.intro-controls button:focus-visible { outline: 2px solid var(--leaf); outline-offset: 3px; }
+.intro-panel { padding-top: 12px; min-width: 0; }
 .intro-panel[hidden] { display: none; }
-.intro-panel > :first-child { margin-top: 0; }
+.intro-controls:not(:empty) ~ .intro-panel > h3:first-child { display: none; }
 .intro-panel > :last-child { margin-bottom: 0; }
-.intro-table { overflow-x: auto; margin: 16px 0; }
-.intro-table table { margin: 0; }
-.intro-table th, .intro-table td { min-width: 62px; }
-.intro-table caption { text-align: left; padding: 0 0 8px; font-weight: 650; }
-.intro-table mark { padding: 2px 3px; background: var(--leaf-pale); color: var(--ink); font-weight: 700; }
+.intro-table { overflow-x: auto; margin: 16px 0 24px; }
+.intro-table table { margin: 0; font-variant-numeric: tabular-nums; }
+.intro-table th, .intro-table td { min-width: 54px; vertical-align: top; }
+.lecture-page table th {
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px/1.35 var(--body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.intro-table th[scope="row"] { text-align: left; }
+.intro-table caption {
+  padding: 0 0 7px;
+  text-align: left;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+.intro-table mark { padding: 1px 2px; background: var(--leaf-pale); color: var(--ink); font-weight: 650; }
 
-.leaf > pre,
+.lecture-page .leaf > pre,
 .intro-panel > pre {
   max-width: 100%;
   overflow-x: auto;
   padding: 14px;
+  border: 1px solid var(--rule);
   background: var(--paper);
   font: 400 14px/1.6 var(--mono);
 }
